@@ -1,0 +1,144 @@
+/* ─── About ─── */
+.about-section {
+  padding: 100px 24px;
+  background: var(--charcoal);
+}
+
+.about-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+@media (max-width: 700px) {
+  .about-inner {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+  .about-visual { order: -1; }
+}
+
+.about-title {
+  margin-bottom: 24px;
+}
+
+.about-title em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.about-para {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: rgba(245,243,240,0.6);
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.about-para strong { color: var(--white); font-weight: 500; }
+.about-para em { color: var(--gold-light); }
+
+.about-philosophy {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 28px;
+}
+
+.philosophy-line {
+  flex-shrink: 0;
+  width: 2px;
+  height: 60px;
+  background: linear-gradient(to bottom, var(--gold), transparent);
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+blockquote {
+  font-family: var(--heading);
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 300;
+  color: rgba(245,243,240,0.7);
+  letter-spacing: 0.01em;
+  line-height: 1.6;
+}
+
+/* Visual panel */
+.about-frame {
+  width: 100%;
+  aspect-ratio: 3/4;
+  border-radius: 24px;
+  border: 1px solid rgba(201,168,92,0.2);
+  background: linear-gradient(135deg, rgba(201,168,92,0.06) 0%, rgba(0,0,0,0.3) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  max-height: 360px;
+}
+
+.about-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 30%, rgba(201,168,92,0.12) 0%, transparent 70%);
+}
+
+.about-frame-inner {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.about-monogram {
+  font-family: var(--heading);
+  font-size: clamp(48px, 12vw, 80px);
+  font-weight: 300;
+  font-style: italic;
+  color: var(--gold);
+  letter-spacing: -0.04em;
+  opacity: 0.8;
+}
+
+.about-year-badge {
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(201,168,92,0.7);
+  padding: 6px 16px;
+  border: 1px solid rgba(201,168,92,0.25);
+  border-radius: 100px;
+}
+
+.about-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  justify-content: center;
+}
+
+.about-tags span {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(201,168,92,0.6);
+  padding: 5px 12px;
+  border: 1px solid rgba(201,168,92,0.2);
+  border-radius: 100px;
+}
