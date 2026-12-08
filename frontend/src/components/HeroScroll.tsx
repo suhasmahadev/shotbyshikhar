@@ -6,6 +6,7 @@ import { useDepthStage } from '../hooks/useDepthStage';
 import { TOTAL_FRAMES } from '../lib/frames';
 import { scrollStore } from '../lib/scrollStore';
 import { addTicker, removeTicker } from '../lib/ticker';
+import { prefersReducedMotion } from '../lib/motion';
 import { FrameDebugHud } from './FrameDebugHud';
 import './HeroScroll.css';
 
@@ -19,6 +20,8 @@ const BEATS = [
   { p: 0.87, line1: 'Your',        line2: 'Story Next',    sub: 'Book your session with Shortbyshikhar' },
 ];
 
+const showHud = import.meta.env.DEV && new URLSearchParams(location.search).has('hud');
+
 export function HeroScroll() {
   const sectionRef  = useRef<HTMLDivElement>(null);
   const canvasRef   = useRef<HTMLCanvasElement>(null);
@@ -29,6 +32,8 @@ export function HeroScroll() {
   const progressRef = useRef(0);
   const geomRef     = useRef({ top: 0, range: 1 });
   const beatIdxRef  = useRef(0);
+  const activeRef   = useRef(true);
+  const scrolledRef = useRef(false);
   const debugStatsRef = useRef<FrameDebugStats>({
     pos: 0,
     rawPos: 0,
@@ -65,6 +70,18 @@ export function HeroScroll() {
     return Math.max(0, Math.min(1, (scrollStore.y - top) / range));
   }, []);
 
+  // Pause per-frame hero work while the hero is off screen
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => { activeRef.current = entry.isIntersecting; },
+      { rootMargin: '200px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   // Track progress, beat captions, progress bar & pointer position on shared ticker
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
@@ -78,7 +95,11 @@ export function HeroScroll() {
       scrollStore.mouseY = (t.clientY / window.innerHeight) * 2 - 1;
     };
 
+    let wasActive = true;
     const tick = () => {
+      const isActive = activeRef.current;
+      if (!isActive && !wasActive) return;
+      wasActive = isActive; // one final pass on the transition frame so the bar ends at 1
       const p = getProgress();
       progressRef.current = p;
 
@@ -86,7 +107,10 @@ export function HeroScroll() {
         progressBarRef.current.style.transform = `scaleX(${p})`;
       }
 
-      if (p > 0.01) setScrolled(true);
+      if (p > 0.01 && !scrolledRef.current) {
+        scrolledRef.current = true;
+        setScrolled(true);
+      }
 
       let nextBeat = 0;
       for (let i = BEATS.length - 1; i >= 0; i--) {
@@ -117,13 +141,12 @@ export function HeroScroll() {
     scrollProgress: getProgress,
     enabled: true,
     onFirstFrame: () => setLoaded(true),
-    debugStatsRef: import.meta.env.DEV ? debugStatsRef : undefined,
+    debugStatsRef: showHud ? debugStatsRef : undefined,
+    activeRef,
   });
 
   // 3D depth stage (enabled across devices unless reduced motion is preferred)
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prefersReduced = prefersReducedMotion();
 
   useDepthStage({
     stageRef,
@@ -133,6 +156,7 @@ export function HeroScroll() {
     getMouseXY:  () => [scrollStore.mouseX, scrollStore.mouseY],
     getProgress: () => progressRef.current,
     enabled: !prefersReduced,
+    activeRef,
   });
 
   const beat = BEATS[beatIdx];
@@ -206,7 +230,7 @@ export function HeroScroll() {
         <span>↓ Our Services</span>
       </div>
 
-      {import.meta.env.DEV && (
+      {showHud && (
         <FrameDebugHud statsRef={debugStatsRef} progressRef={progressRef} />
       )}
     </>

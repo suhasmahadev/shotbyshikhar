@@ -1,5 +1,7 @@
 // Liquid glass navbar — iPhone-style frosted glass
 import { useEffect, useRef, useState } from 'react';
+import { addTicker, removeTicker } from '../lib/ticker';
+import { scrollStore } from '../lib/scrollStore';
 import './Navbar.css';
 
 const NAV_LINKS = [
@@ -16,16 +18,35 @@ export function Navbar() {
   const lastY = useRef(0);
   const [hidden, setHidden] = useState(false);
 
+  const scrolledRef = useRef(false);
+  const hiddenRef = useRef(false);
+
+  // Driven by the shared ticker + scrollStore.y (no window.scrollY layout read, setState only on flips)
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 60);
-      setHidden(y > lastY.current + 10 && y > 200);
-      if (y < lastY.current - 10) setHidden(false);
-      lastY.current = y;
+    const tick = () => {
+      const y = scrollStore.y;
+      const nextScrolled = y > 60;
+      if (nextScrolled !== scrolledRef.current) {
+        scrolledRef.current = nextScrolled;
+        setScrolled(nextScrolled);
+      }
+      let nextHidden = hiddenRef.current;
+      if (y > lastY.current + 10 && y > 200) {
+        nextHidden = true;
+        lastY.current = y;
+      } else if (y < lastY.current - 10 || y <= 200) {
+        nextHidden = false;
+        lastY.current = y;
+      } else if (nextHidden && y > lastY.current) {
+        lastY.current = y; // track the downward peak so the "scroll up" threshold is measured from it
+      }
+      if (nextHidden !== hiddenRef.current) {
+        hiddenRef.current = nextHidden;
+        setHidden(nextHidden);
+      }
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    addTicker(tick);
+    return () => removeTicker(tick);
   }, []);
 
   return (

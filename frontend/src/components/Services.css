@@ -70,14 +70,44 @@
 
 /* Card */
 .service-card {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.06);
-  border-radius: 20px;
+  --sheen-x: 50%;
+  position: relative;
+  background: rgba(28,28,30,0.45);
+  border: 1px solid rgba(245,240,230,0.22);
+  border-radius: 18px;
   padding: 32px 28px;
+  box-shadow: inset 0 1px 0 rgba(245,240,230,0.25), 0 10px 30px rgba(0,0,0,0.35);
   opacity: 0;
   transform: translateY(32px);
-  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16,1,0.3,1),
-              background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  overflow: hidden;
+  transition: opacity 0.6s ease,
+              transform 400ms var(--ease-standard),
+              border-color 400ms var(--ease-standard);
+}
+
+.service-card:not(.visible) { will-change: transform, opacity; }
+
+.service-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.5);
+  opacity: 0;
+  transition: opacity 400ms var(--ease-standard);
+  pointer-events: none;
+}
+
+.service-card.visible:hover::after { opacity: 1; }
+
+.service-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--sheen-x) 0%, rgba(245,240,230,0.14), transparent 60%);
+  opacity: 0;
+  transition: opacity 400ms var(--ease-standard);
 }
 
 .service-card.visible {
@@ -85,23 +115,40 @@
   transform: translateY(0);
 }
 
-.service-card:hover {
-  background: rgba(201,168,92,0.05);
-  border-color: rgba(201,168,92,0.2);
-  box-shadow: 0 16px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(201,168,92,0.1);
+.service-card.visible:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245,240,230,0.35);
+}
+
+.service-card:hover::before {
+  opacity: 1;
+}
+
+.service-index {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(245,240,230,0.45);
 }
 
 .service-icon {
-  font-size: 28px;
-  margin-bottom: 16px;
+  color: #f5f0e6;
+  opacity: 0.85;
+  margin-bottom: 20px;
   display: block;
+  line-height: 0;
 }
 
 .service-name {
   font-family: var(--heading);
   font-size: 20px;
   font-weight: 400;
-  color: var(--white);
+  color: #f5f0e6;
   margin-bottom: 10px;
   letter-spacing: -0.01em;
 }
@@ -111,9 +158,9 @@
   font-size: 12px;
   font-weight: 300;
   letter-spacing: 0.04em;
-  color: rgba(245,243,240,0.5);
+  color: rgba(245,240,230,0.6);
   line-height: 1.7;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .service-tags {
@@ -124,12 +171,26 @@
 
 .tag {
   font-family: var(--body);
-  font-size: 9px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: rgba(245,240,230,0.75);
   padding: 4px 10px;
-  border: 1px solid rgba(201,168,92,0.25);
+  background: rgba(245,240,230,0.04);
+  border: 1px solid rgba(245,240,230,0.18);
   border-radius: 100px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-card,
+  .service-card::before {
+    transition: opacity 0.2s linear, border-color 0.2s linear;
+  }
+  .service-card {
+    transform: none;
+  }
+  .service-card.visible:hover {
+    transform: none;
+  }
 }

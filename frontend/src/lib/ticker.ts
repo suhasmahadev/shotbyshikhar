@@ -14,22 +14,32 @@ function loop(now: number) {
   rafId = requestAnimationFrame(loop);
 }
 
-export function setPreTicker(fn: Subscriber | null) {
-  preTick = fn;
-}
-
-export function addTicker(fn: Subscriber) {
-  if (subs.size === 0) {
+function ensureRunning() {
+  if (!rafId) {
     last = performance.now();
     rafId = requestAnimationFrame(loop);
   }
+}
+
+function maybeStop() {
+  if (rafId && subs.size === 0 && !preTick) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+}
+
+export function setPreTicker(fn: Subscriber | null) {
+  preTick = fn;
+  if (fn) ensureRunning();
+  else maybeStop();
+}
+
+export function addTicker(fn: Subscriber) {
   subs.add(fn);
+  ensureRunning();
 }
 
 export function removeTicker(fn: Subscriber) {
   subs.delete(fn);
-  if (subs.size === 0) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  }
+  maybeStop();
 }

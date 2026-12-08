@@ -1,5 +1,6 @@
 import Lenis from 'lenis';
 import { setPreTicker } from './ticker';
+import { prefersReducedMotion, easeOutExpo, SCROLL_TO_DURATION } from './motion';
 
 export const scrollStore = {
   y: typeof window !== 'undefined' ? window.scrollY : 0,
@@ -13,12 +14,13 @@ export const scrollStore = {
 export function initSmoothScroll() {
   if (typeof window === 'undefined' || scrollStore.lenis) return () => {};
 
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prefersReduced = prefersReducedMotion();
   const lenis = new Lenis({
-    lerp: prefersReduced ? 1 : 0.12,
+    lerp: prefersReduced ? 1 : 0.1,
     smoothWheel: !prefersReduced,
     syncTouch: false, // keep native mobile touch momentum responsive
     wheelMultiplier: 1,
+    autoRaf: false,
   });
 
   scrollStore.lenis = lenis;
@@ -43,7 +45,11 @@ export function initSmoothScroll() {
     const dest = document.querySelector(hash);
     if (dest) {
       e.preventDefault();
-      lenis.scrollTo(dest as HTMLElement, { duration: 1.0 });
+      lenis.scrollTo(dest as HTMLElement, {
+        duration: SCROLL_TO_DURATION,
+        easing: easeOutExpo,
+        immediate: prefersReduced,
+      });
     }
   };
   document.addEventListener('click', onClick);

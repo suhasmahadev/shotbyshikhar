@@ -10,6 +10,7 @@ interface UseDepthStageOptions {
   getMouseXY: () => [number, number]; // normalised -1..1
   getProgress: () => number;          // 0..1 scroll progress
   enabled?: boolean;
+  activeRef?: React.RefObject<boolean>;
 }
 
 export function useDepthStage({
@@ -20,13 +21,21 @@ export function useDepthStage({
   getMouseXY,
   getProgress,
   enabled = true,
+  activeRef,
 }: UseDepthStageOptions) {
   const state = useRef({ rx: 0, ry: 0, z: 0, sheenOp: 0 });
+  const last = useRef({ rx: 1e9, ry: 1e9, z: 1e9, op: 1e9 });
 
   useEffect(() => {
     if (!enabled) return;
 
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    const onResize = () => { vw = window.innerWidth; vh = window.innerHeight; };
+    window.addEventListener('resize', onResize, { passive: true });
+
     const tick = (dt: number) => {
+      if (activeRef && !activeRef.current) return;
       const vel = clamp(getScrollVel() / 60, -1, 1);
       const [mx, my] = getMouseXY();
       const p = getProgress();
@@ -42,22 +51,35 @@ export function useDepthStage({
       s.z += (tZ - s.z) * a;
       s.sheenOp += (Math.abs(s.ry) / 4 - s.sheenOp) * a;
 
+      const op = clamp(s.sheenOp, 0, 0.6);
+      const l = last.current;
+      if (
+        Math.abs(s.rx - l.rx) < 0.005 && Math.abs(s.ry - l.ry) < 0.005 &&
+        Math.abs(s.z - l.z) < 0.05 && Math.abs(op - l.op) < 0.002
+      ) return;
+      l.rx = s.rx; l.ry = s.ry; l.z = s.z; l.op = op;
+
       const stage = stageRef.current;
       if (stage) {
-        stage.style.transform = `perspective(1200px) rotateX(${s.rx}deg) rotateY(${s.ry}deg) translateZ(${s.z}px) scale(1.07)`;
+        stage.style.transform = `perspective(1200px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) translateZ(${s.z.toFixed(2)}px) scale(1.07)`;
       }
       const vig = vigRef.current;
       if (vig) {
-        vig.style.transform = `translate3d(${s.ry * -6}px, ${s.rx * 6}px, 0)`;
+        vig.style.transform = `translate3d(${(s.ry * -6).toFixed(2)}px, ${(s.rx * 6).toFixed(2)}px, 0)`;
       }
       const sheen = sheenRef.current;
       if (sheen) {
-        sheen.style.transform = `translate3d(${s.ry * 40}px, ${-s.rx * 30}px, 0)`;
-        sheen.style.opacity = String(clamp(s.sheenOp, 0, 0.6));
+        const tx = clamp(s.ry * 40, -0.15 * vw, 0.15 * vw);
+        const ty = clamp(-s.rx * 30, -0.15 * vh, 0.15 * vh);
+        sheen.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+        sheen.style.opacity = op.toFixed(3);
       }
     };
 
     addTicker(tick);
-    return () => removeTicker(tick);
+    return () => {
+      removeTicker(tick);
+      window.removeEventListener('resize', onResize);
+    };
   }, [enabled]);
 }

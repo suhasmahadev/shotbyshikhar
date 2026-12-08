@@ -18,28 +18,28 @@ export function FrameDebugHud({ statsRef, progressRef }: FrameDebugHudProps) {
   const barEl     = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const tick = () => {
+    let acc = 0;
+    const lastTxt = ['', '', '', '', ''];
+    const setText = (el: HTMLSpanElement | null, idx: number, txt: string) => {
+      if (el && lastTxt[idx] !== txt) {
+        lastTxt[idx] = txt;
+        el.textContent = txt;
+      }
+    };
+    const tick = (dt: number) => {
       const s = statsRef.current;
-      const p = progressRef.current;
-
-      if (frameEl.current) {
-        frameEl.current.textContent = `${String(s.base + 1).padStart(3, '0')}/${s.total}`;
-      }
-      if (posEl.current) {
-        posEl.current.textContent = `${s.pos.toFixed(2)} (${(p * 100).toFixed(1)}%)`;
-      }
-      if (blendEl.current) {
-        blendEl.current.textContent = `${s.base}→${s.next} α${s.alpha.toFixed(2)}`;
-      }
-      if (timingEl.current) {
-        timingEl.current.textContent = `${Math.round(s.fps)}fps · ${s.dtMs.toFixed(1)}ms · v${scrollStore.velocity.toFixed(1)}`;
-      }
-      if (decodedEl.current) {
-        decodedEl.current.textContent = `${s.decoded}/${s.total}`;
-      }
       if (barEl.current) {
         barEl.current.style.transform = `scaleX(${s.total > 0 ? (s.pos / (s.total - 1)) : 0})`;
       }
+      acc += dt;
+      if (acc < 0.25) return;
+      acc = 0;
+      const p = progressRef.current;
+      setText(frameEl.current, 0, `${String(s.base + 1).padStart(3, '0')}/${s.total}`);
+      setText(posEl.current, 1, `${s.pos.toFixed(2)} (${(p * 100).toFixed(1)}%)`);
+      setText(blendEl.current, 2, `${s.base}→${s.next} α${s.alpha.toFixed(2)}`);
+      setText(timingEl.current, 3, `${Math.round(s.fps)}fps · ${s.dtMs.toFixed(1)}ms · v${scrollStore.velocity.toFixed(1)}`);
+      setText(decodedEl.current, 4, `${s.decoded}/${s.total}`);
     };
 
     addTicker(tick);

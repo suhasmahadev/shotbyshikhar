@@ -123,8 +123,8 @@ a.ci-value:hover { color: var(--gold); }
 .form-input::placeholder { color: rgba(245,243,240,0.3); }
 
 .form-input:focus {
-  border-color: rgba(201,168,92,0.4);
-  background: rgba(201,168,92,0.04);
+  border-color: rgba(245,240,230,0.4);
+  background: rgba(245,240,230,0.04);
 }
 
 .form-textarea { resize: vertical; min-height: 100px; }
@@ -136,14 +136,14 @@ a.ci-value:hover { color: var(--gold); }
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--black);
-  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
-  border: none;
+  color: #f5f0e6;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
   transition: transform 0.25s, box-shadow 0.25s, opacity 0.25s;
-  box-shadow: 0 4px 20px rgba(201,168,92,0.3);
+  box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -153,16 +153,20 @@ a.ci-value:hover { color: var(--gold); }
 
 .form-submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(201,168,92,0.45);
+  background: var(--glass-fill-hover);
+  border-color: rgba(245,240,230,0.35);
+  box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
 }
+
+.form-submit:focus-visible { outline: 1px solid #f5f0e6; outline-offset: 2px; }
 
 .form-submit:disabled { opacity: 0.7; cursor: wait; }
 
 .submit-spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid rgba(0,0,0,0.3);
-  border-top-color: var(--black);
+  border: 2px solid rgba(245,240,230,0.3);
+  border-top-color: #f5f0e6;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
@@ -183,7 +187,7 @@ a.ci-value:hover { color: var(--gold); }
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(201,168,92,0.15);
+  background: rgba(245,240,230,0.15);
   border: 1px solid var(--gold);
   display: flex;
   align-items: center;

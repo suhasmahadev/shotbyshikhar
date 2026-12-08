@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
+import 'lenis/dist/lenis.css';
 import './App.css';
 import { initSmoothScroll } from './lib/scrollStore';
 import { Navbar } from './components/Navbar';
 import { HeroScroll } from './components/HeroScroll';
 import { Stats } from './components/Stats';
 import { Services } from './components/Services';
-import { Gallery } from './components/Gallery';
+import { Albums } from './components/albums/Albums';
 import { About } from './components/About';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
@@ -21,7 +22,7 @@ function App() {
       <HeroScroll />
       <Stats />
       <Services />
-      <Gallery />
+      <Albums />
       <About />
       <Contact />
       <Footer />

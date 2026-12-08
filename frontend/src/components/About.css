@@ -74,8 +74,8 @@ blockquote {
   width: 100%;
   aspect-ratio: 3/4;
   border-radius: 24px;
-  border: 1px solid rgba(201,168,92,0.2);
-  background: linear-gradient(135deg, rgba(201,168,92,0.06) 0%, rgba(0,0,0,0.3) 100%);
+  border: 1px solid rgba(245,240,230,0.2);
+  background: linear-gradient(135deg, rgba(245,240,230,0.06) 0%, rgba(0,0,0,0.3) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,7 +89,7 @@ blockquote {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 60% 40% at 50% 30%, rgba(201,168,92,0.12) 0%, transparent 70%);
+    radial-gradient(ellipse 60% 40% at 50% 30%, rgba(245,240,230,0.12) 0%, transparent 70%);
 }
 
 .about-frame-inner {
@@ -117,9 +117,9 @@ blockquote {
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(201,168,92,0.7);
+  color: rgba(245,240,230,0.7);
   padding: 6px 16px;
-  border: 1px solid rgba(201,168,92,0.25);
+  border: 1px solid rgba(245,240,230,0.25);
   border-radius: 100px;
 }
 
@@ -137,8 +137,36 @@ blockquote {
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(201,168,92,0.6);
+  color: rgba(245,240,230,0.6);
   padding: 5px 12px;
-  border: 1px solid rgba(201,168,92,0.2);
+  border: 1px solid rgba(245,240,230,0.2);
   border-radius: 100px;
 }
+
+/* ─── Primary glass button (moved from Hero.css, which is never loaded) ─── */
+.btn-primary {
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f5f0e6;
+  text-decoration: none;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  padding: 14px 32px;
+  border-radius: 100px;
+  transition: transform 0.25s, box-shadow 0.25s;
+  box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: var(--glass-fill-hover);
+  border-color: rgba(245,240,230,0.35);
+  box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
+}
+
+.btn-primary:focus-visible { outline: 1px solid #f5f0e6; outline-offset: 2px; }

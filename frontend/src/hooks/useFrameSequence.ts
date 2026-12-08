@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { addTicker, removeTicker } from '../lib/ticker';
-import { TOTAL_FRAMES, frameUrl } from '../lib/frames';
-import { clamp01, damp, coverDest } from '../lib/math';
+import { TOTAL_FRAMES, SRC_W, SRC_H, frameUrl } from '../lib/frames';
+import { clamp01, damp } from '../lib/math';
 import { scrollStore } from '../lib/scrollStore';
+import { computeCrop, bitmapBudget, type CropGeom } from '../lib/frameGeometry';
 
 export interface FrameDebugStats {
   pos: number;
@@ -22,11 +23,16 @@ interface UseFrameSequenceOptions {
   enabled?: boolean;
   onFirstFrame?: () => void;
   debugStatsRef?: React.MutableRefObject<FrameDebugStats>;
+  /** When false, tick returns immediately (hero off screen). */
+  activeRef?: React.RefObject<boolean>;
 }
 
 const MAX_CONCURRENT = 6;     // Spec 4.1: 6 parallel HTTP requests
+const MAX_DECODE = 3;         // decodes in flight
 const DECODE_LEAD_SEC = 0.12; // Spec 4.2: 120 ms lookahead
 const NATIVE_DAMP_RATE = 12;  // Spec 4.3 & 8: ~12 Hz soft when native scroll
+const BUDGET_DESKTOP = 192e6;
+const BUDGET_COARSE = 96e6;
 
 // Spec 7.4: first 24 frames, then every 8th across the sequence
 function buildWarmSet(): Set<number> {
@@ -44,187 +50,290 @@ export function useFrameSequence({
   enabled = true,
   onFirstFrame,
   debugStatsRef,
+  activeRef,
 }: UseFrameSequenceOptions) {
-  const bitmaps         = useRef<(ImageBitmap | null)[]>(Array(TOTAL_FRAMES).fill(null));
-  const fetched         = useRef<boolean[]>(Array(TOTAL_FRAMES).fill(false));
-  const decoding        = useRef<boolean[]>(Array(TOTAL_FRAMES).fill(false));
-  const dampedPos       = useRef(0);
-  const prevPos         = useRef(0);
-  const lastPair        = useRef<[number, number, number]>([-1, -1, -1]);
-  const activeFetches   = useRef(0);
-  const fetchQ          = useRef<number[]>([]);
-  const lastQueueCenter = useRef(-1);
-  const firstFrameReady = useRef(false);
-  const decodedCount    = useRef(0);
-  const smoothFps       = useRef(60);
-
-  function fetchFrame(i: number) {
-    if (fetched.current[i] || decoding.current[i]) return;
-    if (activeFetches.current >= MAX_CONCURRENT) return;
-    decoding.current[i] = true;
-    activeFetches.current++;
-
-    fetch(frameUrl(i))
-      .then(r => r.blob())
-      .then(blob => createImageBitmap(blob)) // GPU decode, no resize options
-      .then(bm => {
-        bitmaps.current[i] = bm;
-        fetched.current[i] = true;
-        decodedCount.current++;
-        activeFetches.current--;
-        if (i === 0 && !firstFrameReady.current) {
-          firstFrameReady.current = true;
-          onFirstFrame?.();
-        }
-        const [lb, ln] = lastPair.current;
-        if (i === lb || i === ln || lb === -1) {
-          lastPair.current = [-1, -1, -1];
-        }
-        drainQueue();
-      })
-      .catch(() => {
-        decoding.current[i] = false;
-        activeFetches.current--;
-        drainQueue();
-      });
-  }
-
-  function drainQueue() {
-    while (activeFetches.current < MAX_CONCURRENT && fetchQ.current.length > 0) {
-      const idx = fetchQ.current.shift()!;
-      fetchFrame(idx);
-    }
-  }
-
-  // Spec 4.1: priority order: warm -> near (sorted by distance from lead frame) -> far
-  function buildQueue(leadFrame: number) {
-    const warm: number[] = [];
-    const rest: number[] = [];
-    for (let i = 0; i < TOTAL_FRAMES; i++) {
-      if (fetched.current[i] || decoding.current[i]) continue;
-      if (WARM_INDICES.has(i)) warm.push(i);
-      else rest.push(i);
-    }
-    const byDist = (a: number, b: number) => Math.abs(a - leadFrame) - Math.abs(b - leadFrame);
-    warm.sort(byDist);
-    rest.sort(byDist);
-    fetchQ.current = [...warm, ...rest];
-    drainQueue();
-  }
-
-  // Nearest decoded fallback so fast scrubbing never stalls on a missing frame
-  function nearestDecoded(target: number): ImageBitmap | null {
-    if (bitmaps.current[target]) return bitmaps.current[target];
-    for (let d = 1; d < TOTAL_FRAMES; d++) {
-      if (target - d >= 0 && bitmaps.current[target - d]) return bitmaps.current[target - d];
-      if (target + d < TOTAL_FRAMES && bitmaps.current[target + d]) return bitmaps.current[target + d];
-    }
-    return null;
-  }
-
-  function draw(canvas: HTMLCanvasElement, pos: number) {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const base = Math.min(Math.floor(pos), TOTAL_FRAMES - 1);
-    const next = Math.min(base + 1, TOTAL_FRAMES - 1);
-    const frac = pos - Math.floor(pos);
-    const q    = Math.round(frac * 64); // Spec 4.3: 64-step quantisation
-
-    const [lb, ln, lq] = lastPair.current;
-    if (lb === base && ln === next && lq === q) return;
-
-    const bBase = nearestDecoded(base);
-    if (!bBase) return;
-
-    lastPair.current = [base, next, q];
-
-    const W = canvas.width;
-    const H = canvas.height;
-    ctx.clearRect(0, 0, W, H);
-
-    ctx.globalAlpha = 1;
-    ctx.drawImage(bBase, ...coverDest(bBase.width, bBase.height, W, H));
-
-    const bNext = bitmaps.current[next];
-    if (bNext && q > 0) {
-      ctx.globalAlpha = q / 64;
-      ctx.drawImage(bNext, ...coverDest(bNext.width, bNext.height, W, H));
-    }
-    ctx.globalAlpha = 1;
-  }
-
   useEffect(() => {
     if (!enabled) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+
+    // ── per-run state (StrictMode / HMR safe) ──
+    let disposed = false;
+    const abort = new AbortController();
+    const blobs: (Blob | null)[] = Array(TOTAL_FRAMES).fill(null);
+    const bitmaps: (ImageBitmap | null)[] = Array(TOTAL_FRAMES).fill(null);
+    const bitmapKey: (string | null)[] = Array(TOTAL_FRAMES).fill(null);
+    const fetching: boolean[] = Array(TOTAL_FRAMES).fill(false);
+    const decoding: boolean[] = Array(TOTAL_FRAMES).fill(false);
+    let activeFetches = 0;
+    let activeDecodes = 0;
+    let fetchQ: number[] = [];
+    let decodeQ: number[] = [];
+    let wanted = new Set<number>();
+    let decodedCount = 0;
+    let firstFrameReady = false;
+    let lastPair: [number, number, number] = [-1, -1, -1];
+    let lastLead = -1;
+    let dir = 1;
+    let dampedPos = 0;
+    let prevPos = 0;
+    let smoothFps = 60;
+    let curBase = 0;
+    let curNext = 1;
+
+    // ── geometry (ResizeObserver, not per tick) ──
+    const coarseMq = window.matchMedia('(pointer: coarse)');
+    let isCoarse = coarseMq.matches;
+    const onCoarse = (e: MediaQueryListEvent) => {
+      isCoarse = e.matches;
+      applyGeometry(true);
+    };
+    coarseMq.addEventListener('change', onCoarse);
+
+    let cssW = canvas.clientWidth || window.innerWidth;
+    let cssH = canvas.clientHeight || window.innerHeight;
+    let g: CropGeom = computeCrop(SRC_W, SRC_H, cssW, cssH, Math.min(window.devicePixelRatio || 1, 2));
+    let maxBitmaps = bitmapBudget(g.W, g.H, isCoarse ? BUDGET_COARSE : BUDGET_DESKTOP);
+    canvas.width = g.W;
+    canvas.height = g.H;
+
+    function applyGeometry(force = false) {
+      const ng = computeCrop(SRC_W, SRC_H, cssW, cssH, Math.min(window.devicePixelRatio || 1, 2));
+      const nMax = bitmapBudget(ng.W, ng.H, isCoarse ? BUDGET_COARSE : BUDGET_DESKTOP);
+      if (!force && ng.key === g.key) return;
+      const sizeChanged = ng.W !== canvas!.width || ng.H !== canvas!.height;
+      g = ng;
+      maxBitmaps = nMax;
+      if (sizeChanged) {
+        canvas!.width = g.W;
+        canvas!.height = g.H;
+      }
+      lastPair = [-1, -1, -1];
+      rebuildDecodeQueue();
+      draw(dampedPos);
+    }
+
+    let geomTimer: ReturnType<typeof setTimeout> | undefined;
+    const ro = new ResizeObserver(([e]) => {
+      cssW = e.contentRect.width || cssW;
+      cssH = e.contentRect.height || cssH;
+      clearTimeout(geomTimer);
+      geomTimer = setTimeout(() => applyGeometry(), 120);
+    });
+    ro.observe(canvas);
+
+    // ── Stage A: fetch compressed blobs ──
+    function fetchFrame(i: number) {
+      if (fetching[i] || disposed) return;
+      fetching[i] = true;
+      activeFetches++;
+      fetch(frameUrl(i), { signal: abort.signal, priority: i === 0 ? 'high' : 'auto' } as RequestInit)
+        .then(r => r.blob())
+        .then(blob => {
+          if (disposed) return;
+          blobs[i] = blob;
+          activeFetches--;
+          rebuildDecodeQueue();
+          drainFetchQueue();
+        })
+        .catch(() => {
+          if (disposed) return;
+          fetching[i] = false;
+          activeFetches--;
+          drainFetchQueue();
+        });
+    }
+
+    function drainFetchQueue() {
+      while (!disposed && activeFetches < MAX_CONCURRENT && fetchQ.length > 0) {
+        fetchFrame(fetchQ.shift()!);
+      }
+    }
+
+    // Spec 4.1: priority order: warm -> near (sorted by distance from lead frame) -> far
+    function buildFetchQueue(lead: number) {
+      const warm: number[] = [];
+      const rest: number[] = [];
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (fetching[i]) continue;
+        if (WARM_INDICES.has(i)) warm.push(i);
+        else rest.push(i);
+      }
+      const byDist = (a: number, b: number) => Math.abs(a - lead) - Math.abs(b - lead);
+      warm.sort(byDist);
+      rest.sort(byDist);
+      fetchQ = [...warm, ...rest];
+      drainFetchQueue();
+    }
+
+    // ── Stage B: decode cropped + resized bitmaps in a distance window ──
+    function rebuildDecodeQueue() {
+      if (disposed) return;
+      const lead = lastLead < 0 ? 0 : lastLead;
+      // cost: frames ahead of scroll direction are cheaper (~65-70% of window ahead)
+      const cost = (i: number) => {
+        const d = i - lead;
+        return (d * dir >= 0 ? 0.7 : 1.3) * Math.abs(d);
+      };
+      const order = Array.from({ length: TOTAL_FRAMES }, (_, i) => i).sort((a, b) => cost(a) - cost(b));
+      wanted = new Set(order.slice(0, maxBitmaps));
+      decodeQ = order
+        .slice(0, maxBitmaps)
+        .filter(i => blobs[i] && !decoding[i] && (!bitmaps[i] || bitmapKey[i] !== g.key));
+      evict();
+      pumpDecode();
+    }
+
+    function evict() {
+      if (decodedCount <= maxBitmaps) return;
+      const cand: number[] = [];
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (bitmaps[i] && !wanted.has(i) && i !== curBase && i !== curNext) cand.push(i);
+      }
+      cand.sort((a, b) => Math.abs(b - dampedPos) - Math.abs(a - dampedPos)); // farthest first
+      for (const i of cand) {
+        if (decodedCount <= maxBitmaps) break;
+        bitmaps[i]!.close();
+        bitmaps[i] = null;
+        bitmapKey[i] = null;
+        decodedCount--;
+      }
+    }
+
+    function pumpDecode() {
+      while (!disposed && activeDecodes < MAX_DECODE && decodeQ.length > 0) {
+        decodeFrame(decodeQ.shift()!);
+      }
+    }
+
+    function decodeFrame(i: number) {
+      const blob = blobs[i];
+      if (!blob || decoding[i]) return;
+      if (bitmaps[i] && bitmapKey[i] === g.key) return;
+      decoding[i] = true;
+      activeDecodes++;
+      const geom = g;
+      createImageBitmap(blob, geom.sx, geom.sy, geom.sw, geom.sh, {
+        resizeWidth: geom.W,
+        resizeHeight: geom.H,
+        resizeQuality: 'medium',
+      })
+        .then(bm => {
+          activeDecodes--;
+          decoding[i] = false;
+          if (disposed) {
+            bm.close();
+            return;
+          }
+          if (bitmaps[i]) bitmaps[i]!.close();
+          else decodedCount++;
+          bitmaps[i] = bm;
+          bitmapKey[i] = geom.key;
+          if (i === 0 && !firstFrameReady) {
+            firstFrameReady = true;
+            onFirstFrame?.();
+          }
+          const [lb, ln] = lastPair;
+          if (i === lb || i === ln || lb === -1) lastPair = [-1, -1, -1];
+          evict();
+          pumpDecode();
+        })
+        .catch(() => {
+          activeDecodes--;
+          decoding[i] = false;
+          if (!disposed) pumpDecode();
+        });
+    }
+
+    // Nearest decoded fallback so fast scrubbing never stalls on a missing frame
+    function nearestDecoded(target: number): ImageBitmap | null {
+      if (bitmaps[target]) return bitmaps[target];
+      for (let d = 1; d < TOTAL_FRAMES; d++) {
+        if (target - d >= 0 && bitmaps[target - d]) return bitmaps[target - d];
+        if (target + d < TOTAL_FRAMES && bitmaps[target + d]) return bitmaps[target + d];
+      }
+      return null;
+    }
+
+    function blit(bm: ImageBitmap) {
+      if (bm.width === canvas!.width && bm.height === canvas!.height) ctx!.drawImage(bm, 0, 0);
+      else ctx!.drawImage(bm, 0, 0, canvas!.width, canvas!.height); // stale geometry: scale
+    }
+
+    function draw(pos: number) {
+      const base = Math.min(Math.floor(pos), TOTAL_FRAMES - 1);
+      const next = Math.min(base + 1, TOTAL_FRAMES - 1);
+      curBase = base;
+      curNext = next;
+      const frac = pos - Math.floor(pos);
+      const q = Math.round(frac * 64); // Spec 4.3: 64-step quantisation
+
+      const [lb, ln, lq] = lastPair;
+      if (lb === base && ln === next && lq === q) return;
+
+      const bBase = nearestDecoded(base);
+      if (!bBase) return;
+
+      lastPair = [base, next, q];
+
+      ctx!.globalAlpha = 1;
+      blit(bBase);
+
+      const bNext = bitmaps[next];
+      if (bNext && q > 0) {
+        ctx!.globalAlpha = q / 64;
+        blit(bNext);
+        ctx!.globalAlpha = 1;
+      }
+    }
 
     // Spec 7.2: warm frame 0 immediately at high priority
-    decoding.current[0] = true;
-    activeFetches.current++;
-    fetch(frameUrl(0), { priority: 'high' } as RequestInit)
-      .then(r => r.blob())
-      .then(blob => createImageBitmap(blob))
-      .then(bm => {
-        bitmaps.current[0] = bm;
-        fetched.current[0] = true;
-        decodedCount.current++;
-        activeFetches.current--;
-        firstFrameReady.current = true;
-        lastPair.current = [-1, -1, -1];
-        onFirstFrame?.();
-        drainQueue();
-      });
+    fetchFrame(0);
 
     // Spec 4.1: start remaining queue on requestIdleCallback (500ms timeout fallback)
     const hasIdle = 'requestIdleCallback' in window;
     const idleCb = hasIdle
-      ? window.requestIdleCallback(() => buildQueue(0), { timeout: 500 })
-      : setTimeout(() => buildQueue(0), 200);
+      ? window.requestIdleCallback(() => buildFetchQueue(0), { timeout: 500 })
+      : setTimeout(() => buildFetchQueue(0), 200);
 
-    // Spec 7.7: pause fetches when tab is hidden
+    // Spec 7.7: resume fetches when tab is visible again
     const onVis = () => {
-      if (!document.hidden) drainQueue();
+      if (!document.hidden) drainFetchQueue();
     };
     document.addEventListener('visibilitychange', onVis);
 
     const tick = (dt: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-
-      const W = Math.round(canvas.clientWidth  * devicePixelRatio);
-      const H = Math.round(canvas.clientHeight * devicePixelRatio);
-      if (canvas.width !== W || canvas.height !== H) {
-        canvas.width  = W;
-        canvas.height = H;
-        lastPair.current = [-1, -1, -1];
-      }
+      if (activeRef && !activeRef.current) return;
 
       const rawPos = clamp01(scrollProgress()) * (TOTAL_FRAMES - 1);
 
       // Spec 4.3: Lenis active -> target directly (rate = 0); native -> damp(rate=12)
-      const isTouch = !scrollStore.isLenisActive || window.matchMedia('(pointer: coarse)').matches;
-      dampedPos.current = isTouch
-        ? damp(dampedPos.current, rawPos, NATIVE_DAMP_RATE, dt)
-        : rawPos;
+      const isTouch = !scrollStore.isLenisActive || isCoarse;
+      dampedPos = isTouch ? damp(dampedPos, rawPos, NATIVE_DAMP_RATE, dt) : rawPos;
 
-      // Spec 4.2: 120 ms decode lead prediction; only re-sort queue when lead frame changes
-      const speed = dt > 0 ? (dampedPos.current - prevPos.current) / dt : 0;
-      prevPos.current = dampedPos.current;
+      // Spec 4.2: 120 ms decode lead prediction; only re-sort queues when lead frame changes
+      const speed = dt > 0 ? (dampedPos - prevPos) / dt : 0;
+      prevPos = dampedPos;
+      if (speed !== 0) dir = speed > 0 ? 1 : -1;
       const leadFrame = Math.max(
         0,
-        Math.min(TOTAL_FRAMES - 1, Math.round(dampedPos.current + speed * DECODE_LEAD_SEC))
+        Math.min(TOTAL_FRAMES - 1, Math.round(dampedPos + speed * DECODE_LEAD_SEC))
       );
-      if (leadFrame !== lastQueueCenter.current && decodedCount.current < TOTAL_FRAMES) {
-        lastQueueCenter.current = leadFrame;
-        buildQueue(leadFrame);
+      if (leadFrame !== lastLead) {
+        lastLead = leadFrame;
+        rebuildDecodeQueue();
+        buildFetchQueue(leadFrame);
       }
 
-      draw(canvas, dampedPos.current);
+      draw(dampedPos);
 
       if (debugStatsRef?.current) {
         const dtMs = dt * 1000;
         const instFps = dt > 0 ? 1 / dt : 60;
-        smoothFps.current += (instFps - smoothFps.current) * 0.1;
-        const pos = dampedPos.current;
+        smoothFps += (instFps - smoothFps) * 0.1;
+        const pos = dampedPos;
         const base = Math.min(Math.floor(pos), TOTAL_FRAMES - 1);
         const next = Math.min(base + 1, TOTAL_FRAMES - 1);
         const alpha = Math.round((pos - Math.floor(pos)) * 64) / 64;
@@ -234,10 +343,10 @@ export function useFrameSequence({
           base,
           next,
           alpha,
-          decoded: decodedCount.current,
+          decoded: decodedCount,
           total: TOTAL_FRAMES,
           dtMs,
-          fps: smoothFps.current,
+          fps: smoothFps,
         };
       }
     };
@@ -245,11 +354,20 @@ export function useFrameSequence({
     addTicker(tick);
 
     return () => {
+      disposed = true;
+      abort.abort();
       document.removeEventListener('visibilitychange', onVis);
+      coarseMq.removeEventListener('change', onCoarse);
+      ro.disconnect();
+      clearTimeout(geomTimer);
       removeTicker(tick);
       if (hasIdle) window.cancelIdleCallback(idleCb as number);
       else clearTimeout(idleCb as ReturnType<typeof setTimeout>);
-      bitmaps.current.forEach(bm => bm?.close());
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        bitmaps[i]?.close();
+        bitmaps[i] = null;
+      }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 }

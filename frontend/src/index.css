@@ -1,12 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Montserrat:wght@200;300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
 
 /* ─── Reset ─── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --gold: #c9a85c;
-  --gold-light: #e8d5a3;
-  --gold-dark: #8b6914;
+  --gold: #e9e4d8;
+  --gold-light: #f5f0e6;
+  --gold-dark: #8e8a82;
+
+  /* liquid glass tokens */
+  --glass-fill: rgba(28,28,30,0.45);
+  --glass-fill-hover: rgba(48,48,50,0.55);
+  --glass-border: rgba(245,240,230,0.22);
+  --glass-highlight: inset 0 1px 0 rgba(245,240,230,0.25);
+  --glass-blur: blur(12px);
+  --glass-blur-nav: blur(14px);
+
+  /* motion tokens */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-liquid: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --dur-fast: 200ms; --dur-base: 400ms; --dur-slow: 600ms; --dur-xslow: 900ms;
   --black: #080808;
   --charcoal: #111111;
   --dark: #1a1a1a;
@@ -58,4 +73,25 @@ body {
 #root {
   width: 100%;
   min-height: 100dvh;
+}
+
+/* Liquid glass utility */
+.liquid-glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
+  color: #f5f0e6;
+}
+.liquid-glass:hover { background: var(--glass-fill-hover); border-color: rgba(245,240,230,0.35); }
+.liquid-glass:focus-visible { outline: 1px solid #f5f0e6; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }
