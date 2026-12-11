@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shot by Shikhar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&family=Montserrat:wght@400;450;500;650;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #030303;
+    --paper: #0b0b0b;
+    --ink: #f3eee3;
+    --ink-2: rgba(243, 238, 227, 0.62);
+    --rule: rgba(243, 238, 227, 0.28);
+    --fs: 100px; /* set by JS: the word's font size; everything is sized from it */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: 'Montserrat', system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* paper + flowing ivory lines */
+  .paper {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(80% 60% at 50% 40%, rgba(243, 238, 227, 0.05), transparent 70%),
+      var(--paper);
+    opacity: 0;
+  }
+  .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .paper path { fill: none; stroke: #f6f1e6; stroke-linecap: round; }
+
+  /* hero */
+  .stage {
+    position: fixed; inset: 0;
+    font-size: var(--fs);
+  }
+  .hero {
+    position: absolute;
+    left: 50%; top: 43%;
+    transform: translate(-50%, -50%);
+    display: flex; align-items: center;
+    gap: 0.026em;
+    font-size: 1em; /* h1 default would double it */
+  }
+  .word {
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.8;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .by {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic; font-weight: 300;
+    letter-spacing: 0;
+    font-size: 0.34em;
+    margin-right: 0.12em;
+    color: var(--ink-2);
+    vertical-align: 0.9em;
+  }
+
+  .pill {
+    position: relative;
+    flex: none;
+    height: 1.81em;
+    width: 0.012em;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #1c1c1c;
+    clip-path: inset(50% 0);
+  }
+  .pill video, .pill img.poster {
+    position: absolute;
+    left: 50%; top: 0;
+    transform: translateX(-50%);
+    height: 100%;
+    width: var(--media-w, 4.2em);
+    object-fit: cover;
+    object-position: center top;
+  }
+  .pill .hairline {
+    position: absolute; inset: 0;
+    background: #6f6c66;
+  }
+  .pill .icon {
+    position: absolute; top: 50%;
+    width: 0.13em; height: 0.13em;
+    transform: translateY(-50%);
+    color: #fff; opacity: 0;
+    background: none; border: 0; padding: 0; cursor: pointer;
+  }
+  .pill .icon svg { width: 100%; height: 100%; display: block; }
+  .pill .icon--l { left: 0.2em; pointer-events: none; }
+  .pill .icon--r { right: 0.2em; }
+  .pill .icon--r.is-muted .wave { display: none; }
+
+  /* nav */
+  .nav {
+    position: fixed; left: 0; right: 0; top: 0;
+    display: flex; justify-content: space-between;
+    padding: max(14px, 0.14em) max(20px, 0.27em) 0;
+    font-size: max(12px, calc(var(--fs) * 0.072));
+    font-weight: 450;
+    transform: translateY(-140%);
+  }
+  .nav ul { list-style: none; display: flex; gap: 1.6em; }
+  .nav a { color: var(--ink); text-decoration: none; opacity: 0.88; }
+  .nav a:hover { opacity: 1; }
+  .nav a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+  /* footer */
+  .foot {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: flex-end; gap: 0.2em;
+    padding: 0 max(20px, 0.27em) max(18px, 0.16em);
+    font-size: var(--fs);
+    transform: translateY(160%);
+  }
+  .foot p {
+    width: 1.42em; flex: none;
+    font-size: max(12px, calc(var(--fs) * 0.066));
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .foot p { width: max(300px, calc(var(--fs) * 1.42)); }
+  .foot p::first-letter {
+    float: left;
+    font-size: 2.35em; line-height: 0.82;
+    font-weight: 650;
+    margin: 0.06em 0.08em 0 0;
+    color: var(--ink);
+  }
+  .rule {
+    flex: 1; height: 1px; margin-bottom: 0.2em;
+    background: var(--rule);
+    transform: scaleX(0);
+  }
+  .btn {
+    flex: none;
+    display: inline-flex; align-items: center; gap: 10px;
+    height: max(40px, calc(var(--fs) * 0.32)); padding: 0 22px 0 6px;
+    border-radius: 999px;
+    font-family: inherit; font-size: max(12px, calc(var(--fs) * 0.07)); font-weight: 500; letter-spacing: 0.02em;
+    color: #f6f1e6;
+    background:
+      radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
+      linear-gradient(180deg, rgba(60, 60, 62, 0.6), rgba(20, 20, 21, 0.75));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 10px 24px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+  }
+  .btn:focus-visible { outline: 1px solid #f6f1e6; outline-offset: 3px; }
+  .btn__bead {
+    width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+    color: #1a1a1b;
+    background: radial-gradient(90% 70% at 35% 15%, #fff, transparent 60%), linear-gradient(180deg, #f6f1e6, #d6d1c6);
+  }
+  .btn__bead svg { width: 12px; height: 12px; }
+
+  /* phone: stacked SHOT / pill / by SHIKHAR, the pill opens vertically */
+  @media (max-width: 720px) {
+    .hero {
+      top: 47%;
+      flex-direction: column; align-items: stretch;
+      width: calc(100vw - 40px);
+      gap: 0.03em;
+    }
+    .word--top { align-self: flex-start; }
+    .word--bot { align-self: flex-end; }
+    .pill {
+      width: 100%;
+      height: 1.5px;
+      clip-path: inset(0 50%);
+    }
+    .pill video, .pill img.poster {
+      left: 0; top: 50%;
+      width: 100%;
+      height: var(--media-h, 50vw);
+      transform: translateY(-50%);
+    }
+    .pill .icon { width: 22px; height: 22px; }
+    .pill .icon--l { left: 18px; }
+    .pill .icon--r { right: 18px; }
+    .nav { font-size: 12.5px; padding: 16px 20px 0; }
+    .nav ul.social { display: none; }
+    .nav ul { gap: 1.2em; }
+    .foot {
+      flex-wrap: wrap; gap: 14px 14px;
+      padding: 0 20px max(20px, env(safe-area-inset-bottom));
+      font-size: 16px;
+    }
+    .foot p { width: 100%; font-size: 13px; line-height: 1.5; }
+    .rule { margin-bottom: 19px; }
+    .btn { height: 38px; font-size: 12px; padding: 0 16px 0 4px; }
+    .btn__bead { width: 30px; height: 30px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .paper { opacity: 1; }
+    .nav, .foot { transform: none; }
+    .rule { transform: none; }
+    .pill { clip-path: none; }
+    .pill .hairline { display: none; }
+    .pill .icon { opacity: 0.85; }
+  }
+</style>
+</head>
+<body>
+  <div class="paper" aria-hidden="true"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg></div>
+
+  <nav class="nav" aria-label="Main">
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#">Albums</a></li>
+      <li><a href="#">Services</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+    <ul class="social">
+      <li><a href="#">Instagram</a></li>
+      <li><a href="#">Facebook</a></li>
+    </ul>
+  </nav>
+
+  <main class="stage">
+    <h1 class="hero" aria-label="Shot by Shikhar">
+      <span class="word word--top" aria-hidden="true">SHOT</span>
+      <span class="pill">
+        <!-- Replace with Shikhar's own footage; this is the reference clip from the brief. -->
+        <img class="poster" src="/frames-webp/ezgif-frame-120.webp" alt="">
+        <span class="hairline"></span>
+        <span class="icon icon--l" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/></svg>
+        </span>
+        <button class="icon icon--r is-muted" type="button" aria-label="Toggle sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="wave" d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>
+        </button>
+      </span>
+      <span class="word word--bot" aria-hidden="true"><span class="by">by</span>SHIKHAR</span>
+    </h1>
+  </main>
+
+  <footer class="foot">
+    <p>Every frame is a feeling held still. Weddings, portraits and films, shot across India with patience and an eye for the quiet moment in between.</p>
+    <span class="rule" aria-hidden="true"></span>
+    <button class="btn" type="button">
+      <span class="btn__bead" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      Let's Shoot
+    </button>
+  </footer>
+
+<script>
+(() => {
+  const DUR = 2100;
+  const root = document.documentElement;
+  const hero = document.querySelector('.hero');
+  const pill = document.querySelector('.pill');
+  const hair = pill.querySelector('.hairline');
+  const icons = pill.querySelectorAll('.icon');
+  const paper = document.querySelector('.paper');
+  const nav = document.querySelector('.nav');
+  const foot = document.querySelector('.foot');
+  const rule = document.querySelector('.rule');
+  const poster = pill.querySelector('img.poster');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = () => matchMedia('(max-width: 720px)').matches;
+  const rec = new URLSearchParams(location.search).has('rec');
+
+  /* paper lines: 15 soft S-curves sweeping up and to the right */
+  const svg = paper.querySelector('svg');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 15; i++) {
+    const y0 = 380 + i * 55 + rnd() * 40;
+    const d = `M-60 ${y0} C 250 ${y0 - 120 - rnd() * 80}, 420 ${y0 - 40 + rnd() * 120}, 640 ${y0 - 260 - rnd() * 60} S 980 ${y0 - 520 - rnd() * 80}, 1080 ${y0 - 620}`;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('stroke-width', (1.2 + rnd() * 2.7).toFixed(2));
+    p.setAttribute('vector-effect', 'non-scaling-stroke');
+    p.style.opacity = (0.06 + rnd() * 0.1).toFixed(3); /* ivory on black: kept faint */
+    svg.appendChild(p);
+  }
+
+  /* size everything from one type unit */
+  let fs = 100, finalW = 0, finalH = 0;
+  function measure() {
+    // measure the real words at 100px, then scale to fit
+    root.style.setProperty('--fs', '100px');
+    const top100 = document.querySelector('.word--top').getBoundingClientRect().width;
+    const bot100 = document.querySelector('.word--bot').getBoundingClientRect().width;
+    const vw = innerWidth, vh = innerHeight;
+    if (phone()) {
+      const avail = vw - 40;
+      fs = Math.min(avail / (Math.max(top100, bot100) / 100), vh * 0.165, vw * 0.34);
+      finalW = avail;
+      finalH = avail / 1.85;
+      root.style.setProperty('--media-h', finalH + 'px');
+    } else {
+      const rowEm = (top100 + bot100) / 100 + 3.62 + 0.17;
+      fs = Math.min(vh * 0.196, vw * 0.132, (vw * 0.92) / rowEm);
+      finalW = fs * 3.62;
+      finalH = fs * 1.81;
+      root.style.setProperty('--media-w', Math.max(finalW, fs * 4.2) + 'px');
+    }
+    root.style.setProperty('--fs', fs + 'px');
+  }
+
+  const E1 = 'cubic-bezier(.5,0,.3,1)', E2 = 'cubic-bezier(.45,0,.3,1)', E3 = 'cubic-bezier(.4,0,.2,1)';
+  let anims = [];
+
+  function build() {
+    anims.forEach(a => a.cancel());
+    const opts = { duration: DUR, fill: 'both' };
+    const list = [];
+    if (phone()) {
+      list.push(pill.animate([
+        { height: '1.5px', offset: 0 }, { height: '1.5px', offset: 0.14, easing: E1 },
+        { height: finalH * 0.10 + 'px', offset: 0.30, easing: E2 },
+        { height: finalH * 0.55 + 'px', offset: 0.58, easing: E3 },
+        { height: finalH + 'px', offset: 1 },
+      ], opts));
+      list.push(pill.animate([{ clipPath: 'inset(0 50%)' }, { clipPath: 'inset(0 0%)', offset: 0.14 }, { clipPath: 'inset(0 0%)' }], opts));
+      list.push(hero.animate([{ gap: '0.03em' }, { gap: '0.03em', offset: 0.14 }, { gap: '0.06em', offset: 0.58 }, { gap: '0.1em' }], opts));
+    } else {
+      list.push(pill.animate([
+        { width: fs * 0.012 + 'px', offset: 0 }, { width: fs * 0.012 + 'px', offset: 0.14, easing: E1 },
+        { width: fs * 0.16 + 'px', offset: 0.30, easing: E2 },
+        { width: fs * 1.81 + 'px', offset: 0.58, easing: E3 },
+        { width: finalW + 'px', offset: 1 },
+      ], opts));
+      list.push(pill.animate([{ clipPath: 'inset(50% 0)' }, { clipPath: 'inset(0% 0)', offset: 0.14 }, { clipPath: 'inset(0% 0)' }], opts));
+      list.push(hero.animate([{ gap: '0.026em' }, { gap: '0.026em', offset: 0.14 }, { gap: '0.05em', offset: 0.58 }, { gap: '0.085em' }], opts));
+    }
+    list.push(hair.animate([{ opacity: 1 }, { opacity: 1, offset: 0.14 }, { opacity: 0, offset: 0.30 }, { opacity: 0 }], opts));
+    list.push(paper.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.78 }, { opacity: 1 }], opts));
+    list.push(nav.animate([{ transform: 'translateY(-140%)' }, { transform: 'translateY(-140%)', offset: 0.5, easing: 'cubic-bezier(.2,.8,.2,1)' }, { transform: 'translateY(0)', offset: 0.86 }, { transform: 'translateY(0)' }], opts));
+    list.push(foot.animate([{ transform: 'translateY(160%)' }, { transform: 'translateY(160%)', offset: 0.52, easing: 'cubic-bezier(.2,.8,.2,1)' }, { transform: 'translateY(0)', offset: 0.9 }, { transform: 'translateY(0)' }], opts));
+    list.push(rule.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(0)', offset: 0.4, easing: E3 }, { transform: 'scaleX(1)', offset: 0.95 }, { transform: 'scaleX(1)' }], opts));
+    icons.forEach(ic => list.push(ic.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 0.85 }], opts)));
+    anims = list;
+    anims.forEach(a => a.pause());
+  }
+
+  // a cancelled animation (resize rebuild) rejects .finished with AbortError: swallow it
+  const finished = () => Promise.all(anims.map(a => a.finished)).catch(() => {});
+  function play(rate) { anims.forEach(a => { a.playbackRate = rate; a.play(); }); return finished(); }
+
+  let busy = false;
+  async function replay() {
+    if (busy) return;
+    busy = true;
+    await play(-1);          // collapse back to the hairline, everything leaves
+    await play(1);           // open again
+    busy = false;
+  }
+
+  function start() {
+    measure();
+    build();
+    if (reduced) {
+      anims.forEach(a => a.finish());
+      return;
+    }
+    play(1);
+    if (rec) setTimeout(() => play(-1), 4900);
+  }
+
+  // resize: finish whatever is running and rebuild at the new size
+  let rt;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { measure(); build(); anims.forEach(a => a.finish()); busy = false; }, 120);
+  });
+
+  document.querySelector('.btn').addEventListener('click', replay);
+  const spk = pill.querySelector('.icon--r');
+  spk.addEventListener('click', () => {
+    const on = spk.classList.toggle('is-muted') === false;
+    spk.setAttribute('aria-pressed', String(on));   // the clip is silent: this only toggles the icon
+  });
+
+
+  // wait for the display faces (not just fonts.ready, which can resolve before they are requested)
+  const fontsIn = document.fonts
+    ? Promise.all([document.fonts.load('800 100px Montserrat'), document.fonts.load('italic 300 100px "Cormorant Garamond"')])
+    : Promise.resolve();
+  Promise.race([fontsIn, new Promise(r => setTimeout(r, 2500))]).then(start);
+})();
+</script>
+</body>
+</html>

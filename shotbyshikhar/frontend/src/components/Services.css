@@ -1,0 +1,212 @@
+/* ─── Services ─── */
+.services-section {
+  padding: 100px 24px;
+  background: var(--charcoal);
+  position: relative;
+  overflow: hidden;
+}
+
+.services-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  height: 80px;
+  background: linear-gradient(to bottom, transparent, var(--gold));
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 64px;
+}
+
+.eyebrow {
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: var(--heading);
+  font-size: clamp(36px, 8vw, 72px);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1;
+  margin-bottom: 20px;
+}
+
+.section-sub {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: rgba(245,243,240,0.5);
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+/* ─── Services: photo-led scroll stage, one full-screen photo per service ─── */
+.services-section {
+  padding: 0;
+  overflow: visible; /* sticky needs this */
+  background: #050505;
+}
+.services-section::before { display: none; }
+
+.svs-stage {
+  position: relative;
+  height: 640svh;
+  view-timeline-name: --svs;
+  view-timeline-axis: block;
+}
+.svs-sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.svs-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0b0b;
+  clip-path: inset(8% 6% round 32px);
+}
+
+.svs-label {
+  position: absolute;
+  top: max(84px, env(safe-area-inset-top));
+  left: 22px;
+  z-index: 3;
+  font-family: var(--heading);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 22px;
+  color: rgba(246, 241, 230, 0.85);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+
+.svs-layer { position: absolute; inset: 0; overflow: hidden; }
+.svs-layer:not(.svs-layer--0) {
+  top: -70px;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='none'%3E%3Cpath d='M0 70V38C60 8 120 4 190 26s150 40 210 4v40z'/%3E%3C/svg%3E") top / 100% 70px no-repeat,
+    linear-gradient(#000, #000) 0 69px / 100% calc(100% - 69px) no-repeat;
+          mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='none'%3E%3Cpath d='M0 70V38C60 8 120 4 190 26s150 40 210 4v40z'/%3E%3C/svg%3E") top / 100% 70px no-repeat,
+    linear-gradient(#000, #000) 0 69px / 100% calc(100% - 69px) no-repeat;
+  transform: translateY(110%);
+}
+.svs-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.25) contrast(1.05);
+}
+.svs-layer:not(.svs-layer--0) .svs-img { top: 70px; height: calc(100% - 70px); }
+
+.svs-shade {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 28%, transparent 50%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.svs-caps {
+  list-style: none;
+  position: absolute;
+  z-index: 2;
+  left: 22px; right: 22px;
+  bottom: max(40px, env(safe-area-inset-bottom));
+}
+.svs-cap {
+  position: absolute; left: 0; bottom: 0;
+  max-width: 30ch;
+  color: #f6f1e6;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+}
+.svs-cap--0 { opacity: 1; }
+.svs-cap h3 {
+  font-family: var(--heading); font-style: italic; font-weight: 300;
+  font-size: clamp(44px, 13vw, 96px); line-height: 0.95; letter-spacing: -0.02em;
+}
+.svs-cap p {
+  margin-top: 10px;
+  font-size: 13px; line-height: 1.6; letter-spacing: 0.02em;
+  color: rgba(246, 241, 230, 0.75);
+}
+.svs-cap p + p { margin-top: 4px; font-size: 11.5px; color: rgba(246, 241, 230, 0.5); }
+
+@supports (animation-timeline: view()) {
+  .svs-frame {
+    clip-path: inset(30% 14% round 999px);
+    animation: svsOpen linear both;
+    animation-timeline: --svs;
+    animation-range: contain 0% contain 6%;
+  }
+  .svs-layer--0 .svs-img {
+    animation: svsSettle linear both;
+    animation-timeline: --svs;
+    animation-range: contain 0% contain 14%;
+  }
+  .svs-cap { animation: svsCap linear both; animation-timeline: --svs; }
+  .svs-cap--0 { opacity: 0; }
+  .svs-layer--1 { animation: svsRise linear both, svsSink linear both; animation-timeline: --svs, --svs; animation-range: contain 8.7% contain 18.7%, contain 25.3% contain 35.3%; }
+  .svs-layer--1 .svs-img { animation: svsCounter linear both; animation-timeline: --svs; animation-range: contain 8.7% contain 18.7%; }
+  .svs-layer--2 { animation: svsRise linear both, svsSink linear both; animation-timeline: --svs, --svs; animation-range: contain 25.3% contain 35.3%, contain 42.0% contain 52.0%; }
+  .svs-layer--2 .svs-img { animation: svsCounter linear both; animation-timeline: --svs; animation-range: contain 25.3% contain 35.3%; }
+  .svs-layer--3 { animation: svsRise linear both, svsSink linear both; animation-timeline: --svs, --svs; animation-range: contain 42.0% contain 52.0%, contain 58.7% contain 68.7%; }
+  .svs-layer--3 .svs-img { animation: svsCounter linear both; animation-timeline: --svs; animation-range: contain 42.0% contain 52.0%; }
+  .svs-layer--4 { animation: svsRise linear both, svsSink linear both; animation-timeline: --svs, --svs; animation-range: contain 58.7% contain 68.7%, contain 75.3% contain 85.3%; }
+  .svs-layer--4 .svs-img { animation: svsCounter linear both; animation-timeline: --svs; animation-range: contain 58.7% contain 68.7%; }
+  .svs-layer--5 { animation: svsRise linear both; animation-timeline: --svs; animation-range: contain 75.3% contain 85.3%; }
+  .svs-layer--5 .svs-img { animation: svsCounter linear both; animation-timeline: --svs; animation-range: contain 75.3% contain 85.3%; }
+  .svs-layer--0 { animation: svsSink linear both; animation-timeline: --svs; animation-range: contain 8.7% contain 18.7%; }
+  .svs-cap--0 { animation-name: svsCap; animation-range: contain 4.0% contain 10.7%; }
+  .svs-cap--1 { animation-name: svsCap; animation-range: contain 15.7% contain 27.3%; }
+  .svs-cap--2 { animation-name: svsCap; animation-range: contain 32.3% contain 44.0%; }
+  .svs-cap--3 { animation-name: svsCap; animation-range: contain 49.0% contain 60.7%; }
+  .svs-cap--4 { animation-name: svsCap; animation-range: contain 65.7% contain 77.3%; }
+  .svs-cap--5 { animation-name: svsCapLast; animation-range: contain 82.3% contain 100.0%; }
+}
+
+@keyframes svsOpen { to { clip-path: inset(0 0 round 0); } }
+@keyframes svsSettle { from { transform: scale(1.18); } to { transform: scale(1); } }
+@keyframes svsRise { from { transform: translateY(110%); } to { transform: translateY(0); } }
+@keyframes svsCounter { from { transform: translateY(-40%) scale(1.15); } to { transform: none; } }
+@keyframes svsSink { to { transform: translateY(-12%); filter: brightness(0.5); } }
+@keyframes svsCap {
+  0% { opacity: 0; transform: translateY(14px); }
+  25%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes svsCapLast {
+  0% { opacity: 0; transform: translateY(14px); }
+  35%, 100% { opacity: 1; transform: none; }
+}
+
+@media (min-width: 900px) {
+  .svs-caps { left: 56px; bottom: 56px; }
+  .svs-label { left: 56px; top: 110px; }
+}
+
+/* reduced motion and no-timeline browsers: a plain list of framed photos */
+@media (prefers-reduced-motion: reduce) {
+  .svs-stage { height: auto; }
+  .svs-sticky { position: relative; height: auto; }
+  .svs-frame { clip-path: none; animation: none !important; height: auto; display: grid; gap: 16px; padding: 100px 16px; background: none; }
+  .svs-layer, .svs-layer .svs-img, .svs-cap { animation: none !important; }
+}
+@supports not (animation-timeline: view()) {
+  .svs-stage { height: auto; }
+  .svs-sticky { position: relative; height: 90svh; }
+  .svs-frame { clip-path: inset(0 round 28px); }
+  .svs-layer:not(.svs-layer--0) { display: none; }
+  .svs-cap--0 { opacity: 1; }
+}
