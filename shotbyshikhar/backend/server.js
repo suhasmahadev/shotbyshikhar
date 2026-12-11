@@ -229,6 +229,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Something went wrong.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`shotbyshikhar backend on http://localhost:${PORT}${fs.existsSync(DIST_DIR) ? ' (serving frontend/dist)' : ''}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`shotbyshikhar backend on http://localhost:${PORT}${fs.existsSync(DIST_DIR) ? ' (serving frontend/dist)' : ''}`);
+  });
+}
+
+export default app;
