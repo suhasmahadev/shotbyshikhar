@@ -1,21 +1,167 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#080808" />
-    <meta name="description" content="Shortbyshikhar — Premium Photography &amp; Videography. 12+ years, 1000+ events, celebrity collaborations. Freezing feelings in time." />
-    <title>Shortbyshikhar — Photography &amp; Videography</title>
-    <!-- Preconnect for Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&amp;family=Montserrat:wght@200;300;400;500;600;700;800&amp;family=Playfair+Display:ital,wght@0,400;0,600;1,400&amp;display=swap" />
-    <!-- Preload first frame -->
-    <link rel="preload" href="/frames-webp/ezgif-frame-001.webp" as="fetch" crossorigin="anonymous" fetchpriority="high" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Shot by Shikhar — wedding and event photographer, India</title>
+  <meta name="description" content="Wedding and event photography across India since 2012. Weddings, pre-weddings, portraits, corporate events, candid and aerial work by Shikhar.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/fonts/hedvig-letters-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:title" content="Shot by Shikhar — wedding and event photographer">
+  <meta property="og:description" content="Wedding and event photography across India since 2012.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shotbyshikhar.vercel.app/">
+  <meta property="og:image" content="https://shotbyshikhar.vercel.app/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Shot by Shikhar",
+    "description": "Wedding and event photography across India.",
+    "url": "https://shotbyshikhar.vercel.app/",
+    "foundingDate": "2012",
+    "areaServed": "IN",
+    "image": "https://shotbyshikhar.vercel.app/og.jpg",
+    "sameAs": ["https://instagram.com/shortbyshikhar"]
+  }
+  </script>
+</head>
+<body>
+
+  <a class="skip-link" href="#wall">Skip to the photographs</a>
+
+  <header class="top">
+    <a class="wordmark" href="/">Shot by Shikhar</a>
+    <button class="menu-btn" id="menu-open" aria-haspopup="dialog">Menu</button>
+  </header>
+
+  <!-- ── First screen: the darkroom ── -->
+  <section class="hero" id="home" aria-label="Latest prints">
+    <div class="hero-stage" id="hero-stage">
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-print-fallback" id="hero-fallback">
+        <!--@hero-->
+      </div>
+      <p class="hero-plate-note" id="hero-plate-note" hidden>Photo needed</p>
+    </div>
+    <div class="hero-foot">
+      <h1 class="hero-line">Wedding and event photography, across India.</h1>
+      <p class="hero-hint" id="hero-hint">Swipe the print</p>
+      <div class="hero-nav">
+        <button id="print-prev" aria-label="Previous print">&larr;</button>
+        <button id="print-next" aria-label="Next print">&rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- ── The wall ── -->
+    <section class="wall" id="wall" aria-label="Selected photographs">
+      <!--@wall-->
+    </section>
+
+    <!-- ── Albums ── -->
+    <section class="albums" id="albums" aria-labelledby="albums-title">
+      <h2 id="albums-title">Albums</h2>
+      <div class="albums-list">
+        <!--@albums-->
+      </div>
+    </section>
+
+    <!-- ── Services ── -->
+    <section class="services" id="services" aria-labelledby="services-title">
+      <h2 id="services-title">What I photograph</h2>
+      <ul class="services-list">
+        <li><h3>Weddings and pre-weddings</h3><p>From the first glance to the last dance, with unhurried couple shoots before the day.</p></li>
+        <li><h3>Films</h3><p>Wedding and event films, graded and cut like cinema.</p></li>
+        <li><h3>Portraits</h3><p>Families, couples and teams, framed at their best.</p></li>
+        <li><h3>Corporate and events</h3><p>Conferences, launches and stages, documented with quiet precision.</p></li>
+        <li><h3>Candid</h3><p>The real moments that happen between the poses.</p></li>
+        <li><h3>Aerial</h3><p>Drone views that give a venue its full scale.</p></li>
+      </ul>
+    </section>
+
+    <!-- ── About ── -->
+    <section class="about" id="about" aria-labelledby="about-title">
+      <div class="about-photo">
+        <!--@portrait-->
+      </div>
+      <div class="about-text">
+        <h2 id="about-title">About</h2>
+        <p>I'm Shikhar. I've photographed weddings and events across India since 2012.
+        The pictures I care about most happen between the planned moments — a father's
+        hand on a shoulder, the quiet minute before the baraat leaves. If that is how
+        you want your day remembered, tell me about it.</p>
+      </div>
+    </section>
+
+    <!-- ── Booking ── -->
+    <section class="booking" id="booking" aria-labelledby="booking-title">
+      <h2 id="booking-title">Book a date</h2>
+      <a id="whatsapp-btn" class="booking-primary" hidden rel="noreferrer">Message on WhatsApp</a>
+      <a class="booking-secondary" href="https://instagram.com/shortbyshikhar" target="_blank" rel="noreferrer">Message on Instagram</a>
+
+      <form class="booking-form" id="booking-form" novalidate>
+        <div class="field">
+          <label for="f-name">Your name</label>
+          <input id="f-name" name="name" type="text" autocomplete="name" required>
+          <p class="field-error" id="e-name" hidden>Please tell me your name.</p>
+        </div>
+        <div class="field">
+          <label for="f-contact">Phone or email</label>
+          <input id="f-contact" name="contact" type="text" autocomplete="tel" required>
+          <p class="field-error" id="e-contact" hidden>I need a phone number or email to reply.</p>
+        </div>
+        <div class="field">
+          <label for="f-date">Event date <span class="label-soft">(or roughly when)</span></label>
+          <input id="f-date" name="date" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-event">What is the event?</label>
+          <textarea id="f-event" name="event" rows="3" required></textarea>
+          <p class="field-error" id="e-event" hidden>A line about the event helps me reply properly.</p>
+        </div>
+        <button type="submit" class="booking-submit" id="booking-submit">Send enquiry</button>
+        <p class="form-note" id="form-note" hidden></p>
+        <p class="form-success" id="form-success" hidden>Thank you — your enquiry is on its way. Shikhar replies within a day.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-mark">Shot by Shikhar</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://instagram.com/shortbyshikhar" target="_blank" rel="noreferrer">Instagram</a>
+      <a id="youtube-link" hidden target="_blank" rel="noreferrer">YouTube</a>
+    </nav>
+    <p class="footer-copy">© <span id="year">2025</span> Shot by Shikhar</p>
+  </footer>
+
+  <!-- Fixed bottom call to action, appears after the first screen -->
+  <a class="cta-bar" id="cta-bar" href="#booking" hidden>Message Shikhar</a>
+
+  <!-- ── Menu overlay ── -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <button class="menu-btn menu-close" id="menu-close">Close</button>
+    <nav class="menu-links">
+      <a href="#wall">Photographs</a>
+      <a href="#albums">Albums</a>
+      <a href="#services">Services</a>
+      <a href="#about">About</a>
+      <a href="#booking">Book a date</a>
+    </nav>
+  </div>
+
+  <!-- ── Full-screen viewer (wall photos and albums) ── -->
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <button class="viewer-close" id="viewer-close">Close</button>
+    <div class="viewer-track" id="viewer-track"></div>
+    <p class="viewer-count" id="viewer-count"></p>
+  </div>
+
+  <!--@data-->
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>
