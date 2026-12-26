@@ -73,3 +73,13 @@ with `NODE_ENV=production` the session cookie is `Secure` and is not sent over p
 
 - `data/albums.json` is created from `data/seed.json` on first start. It and `uploads/` are
   your content: back them up, they are git-ignored.
+
+## Photos on the live site (Vercel)
+
+Vercel does not run this backend, so the live site reads a static copy of the albums.
+After adding or changing photos locally, run this in `backend/`, then commit and push
+`frontend/public/photos/`:
+
+```
+npm run export-photos
+```

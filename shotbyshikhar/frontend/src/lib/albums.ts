@@ -30,9 +30,22 @@ export function coverOf(album: Album): string | null {
   return c?.src ?? null;
 }
 
+// The static copy is written by backend/scripts/export-static.js for hosts that do not run the backend.
+const SOURCES = ['/api/albums', '/photos/albums.json'];
+
 export async function fetchAlbums(signal?: AbortSignal): Promise<Album[]> {
-  const res = await fetch('/api/albums', { signal, headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error(`albums ${res.status}`);
-  const data = (await res.json()) as { albums: Album[] };
-  return data.albums;
+  let lastError: unknown = new Error('albums unavailable');
+  for (const url of SOURCES) {
+    try {
+      const res = await fetch(url, { signal, headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`albums ${res.status}`);
+      const data = (await res.json()) as { albums: Album[] };
+      if (!Array.isArray(data.albums)) throw new Error('albums: unexpected response');
+      return data.albums;
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      lastError = err;
+    }
+  }
+  throw lastError;
 }
