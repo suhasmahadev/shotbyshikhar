@@ -1,5 +1,0 @@
-/* App.css — layout wrappers only; components carry their own styles */
-.app {
-  position: relative;
-  overflow-x: clip;
-}

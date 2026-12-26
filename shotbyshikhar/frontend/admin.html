@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <title>Admin — Shot by Shikhar</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body class="admin">
+
+  <header class="a-top">
+    <p class="a-mark">Shot by Shikhar — admin</p>
+    <a href="/" class="a-link">View site</a>
+  </header>
+
+  <!-- lock screen -->
+  <section id="lock" class="a-lock">
+    <form id="lock-form">
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button type="submit">Unlock</button>
+      <p class="a-err" id="lock-err" hidden></p>
+    </form>
+  </section>
+
+  <!-- panel -->
+  <main id="panel" hidden>
+    <p class="a-help">
+      Photos are grouped into albums by folder. Three folder names are special:
+      <strong>_hero</strong> (the 5–7 prints on the first screen),
+      <strong>_wall</strong> (the 12–16 best, shown on the wall) and
+      <strong>_about</strong> (one portrait of Shikhar). Every other folder
+      becomes a public album. Publishing rebuilds the site — changes are live
+      in a few minutes.
+    </p>
+
+    <section class="a-block">
+      <h2>Add photos</h2>
+      <div class="a-row">
+        <label for="album">Album folder</label>
+        <input id="album" list="album-names" placeholder="Weddings" autocomplete="off">
+        <datalist id="album-names"></datalist>
+      </div>
+      <div class="a-row">
+        <label for="files">Photos (JPEG, PNG or WebP)</label>
+        <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      </div>
+      <ul id="queue" class="a-queue"></ul>
+    </section>
+
+    <section class="a-block">
+      <h2>Already on the site</h2>
+      <div id="existing"></div>
+    </section>
+
+    <div class="a-publish">
+      <button id="publish" disabled>Publish</button>
+      <p id="status" role="status"></p>
+    </div>
+  </main>
+
+  <script type="module" src="/src/admin/admin.ts"></script>
+</body>
+</html>
