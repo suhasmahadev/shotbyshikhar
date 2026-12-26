@@ -24,9 +24,9 @@
 
 .eyebrow {
   font-family: var(--body);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 16px;
@@ -111,6 +111,15 @@
   filter: grayscale(0.25) contrast(1.05);
 }
 .svs-layer:not(.svs-layer--0) .svs-img { top: 70px; height: calc(100% - 70px); }
+/* Dims a photo as it sinks under the next one. Black at 50% over an opaque photo is the same picture as
+   brightness(0.5), but fading a layer is far cheaper than filtering a full-screen one on every frame. */
+.svs-layer::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
 
 .svs-shade {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -138,10 +147,10 @@
 }
 .svs-cap p {
   margin-top: 10px;
-  font-size: 13px; line-height: 1.6; letter-spacing: 0.02em;
-  color: rgba(246, 241, 230, 0.75);
+  font-size: 14px; line-height: 1.6; letter-spacing: 0.02em;
+  color: rgba(246, 241, 230, 0.8);
 }
-.svs-cap p + p { margin-top: 4px; font-size: 11.5px; color: rgba(246, 241, 230, 0.5); }
+.svs-cap p + p { margin-top: 4px; font-size: 12px; color: rgba(246, 241, 230, 0.6); }
 
 @supports (animation-timeline: view()) {
   .svs-frame {
@@ -168,6 +177,14 @@
   .svs-layer--5 { animation: svsRise linear both; animation-timeline: --svs; animation-range: contain 75.3% contain 85.3%; }
   .svs-layer--5 .svs-img { animation: svsCounter linear both; animation-timeline: --svs; animation-range: contain 75.3% contain 85.3%; }
   .svs-layer--0 { animation: svsSink linear both; animation-timeline: --svs; animation-range: contain 8.7% contain 18.7%; }
+  /* same ranges as svsSink above */
+  .svs-layer::after { animation: svsDim linear both; animation-timeline: --svs; }
+  .svs-layer--0::after { animation-range: contain 8.7% contain 18.7%; }
+  .svs-layer--1::after { animation-range: contain 25.3% contain 35.3%; }
+  .svs-layer--2::after { animation-range: contain 42.0% contain 52.0%; }
+  .svs-layer--3::after { animation-range: contain 58.7% contain 68.7%; }
+  .svs-layer--4::after { animation-range: contain 75.3% contain 85.3%; }
+  .svs-layer--5::after { animation: none; }
   .svs-cap--0 { animation-name: svsCap; animation-range: contain 4.0% contain 10.7%; }
   .svs-cap--1 { animation-name: svsCap; animation-range: contain 15.7% contain 27.3%; }
   .svs-cap--2 { animation-name: svsCap; animation-range: contain 32.3% contain 44.0%; }
@@ -180,7 +197,8 @@
 @keyframes svsSettle { from { transform: scale(1.18); } to { transform: scale(1); } }
 @keyframes svsRise { from { transform: translateY(110%); } to { transform: translateY(0); } }
 @keyframes svsCounter { from { transform: translateY(-40%) scale(1.15); } to { transform: none; } }
-@keyframes svsSink { to { transform: translateY(-12%); filter: brightness(0.5); } }
+@keyframes svsSink { to { transform: translateY(-12%); } }
+@keyframes svsDim { to { opacity: 0.5; } }
 @keyframes svsCap {
   0% { opacity: 0; transform: translateY(14px); }
   25%, 75% { opacity: 1; transform: none; }
@@ -201,7 +219,7 @@
   .svs-stage { height: auto; }
   .svs-sticky { position: relative; height: auto; }
   .svs-frame { clip-path: none; animation: none !important; height: auto; display: grid; gap: 16px; padding: 100px 16px; background: none; }
-  .svs-layer, .svs-layer .svs-img, .svs-cap { animation: none !important; }
+  .svs-layer, .svs-layer::after, .svs-layer .svs-img, .svs-cap { animation: none !important; }
 }
 @supports not (animation-timeline: view()) {
   .svs-stage { height: auto; }

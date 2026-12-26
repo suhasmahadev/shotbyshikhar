@@ -50,7 +50,7 @@ export function Navbar() {
   }, []);
 
   return (
-    <nav className={`navbar ${scrolled ? 'scrolled' : ''} ${hidden ? 'hidden' : ''}`}>
+    <nav className={`navbar ${scrolled ? 'scrolled' : ''} ${hidden ? 'hidden' : ''} ${menuOpen ? 'menu-open' : ''}`}>
       <div className="nav-inner">
         {/* Logo */}
         <a href="#home" className="nav-logo" onClick={() => setMenuOpen(false)}>

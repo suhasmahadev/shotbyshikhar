@@ -3,6 +3,7 @@
 import { useLayoutEffect, useEffect, useRef } from 'react';
 import { addTicker, removeTicker } from '../../lib/ticker';
 import { setScrollLocked } from '../../lib/scrollStore';
+import { markFirstScreenPainted } from '../../lib/firstScreen';
 import { getFrameLoad, isCriticalReady, isAllFetched } from '../../lib/frameLoad';
 import { markIntroSeen } from './introGate';
 import {
@@ -13,6 +14,12 @@ import {
 import './Intro.css';
 
 const PAPER = paperPaths();
+/** True once the browser reports that the first words really reached the screen (a busy phone can present
+ *  them long after the frame that drew them), plus a short settle. The time limit covers browsers without the entry. */
+function wordsOnScreen(sinceReveal: number): boolean {
+  const fcp = performance.getEntriesByName('first-contentful-paint')[0];
+  return fcp ? performance.now() - fcp.startTime > 200 : sinceReveal > 1000;
+}
 
 type Phase = 'wait' | 'reveal' | 'hold' | 'expand' | 'done';
 
@@ -65,6 +72,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     let tR0 = 0;
     let tE0 = 0;
     let skip = false;
+    let announced = false;
     let dirty = false;
     let curR: Rect = { x: 0, y: 0, w: 0, h: 0, r: 0 };
     let curShift = 0;
@@ -124,6 +132,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
         phase = 'reveal';
         renderReveal(0);
         root.classList.remove('is-waiting');
+      } else if (!announced && wordsOnScreen(now - tR0)) {
+        announced = true;
+        markFirstScreenPainted();
       }
 
       if (phase === 'reveal' || phase === 'hold') {

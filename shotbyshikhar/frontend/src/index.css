@@ -1,4 +1,56 @@
 
+/* ─── Fonts: self-hosted variable WOFF2, latin subset, only the weights in use ───
+   /fonts/ is cached for a year: bump the -v1 suffix (here and in index.html) if a file ever changes. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 300 400;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-latin-v1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 300 400;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-italic-latin-v1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('/fonts/montserrat-latin-v1.woff2') format('woff2');
+}
+/* system faces scaled to the same metrics, so nothing moves when the real fonts arrive */
+@font-face {
+  font-family: 'Cormorant Fallback';
+  font-style: normal;
+  src: local('Georgia'), local('Times New Roman'), local('Noto Serif');
+  size-adjust: 87.93%;
+  ascent-override: 105.08%;
+  descent-override: 32.64%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Cormorant Fallback';
+  font-style: italic;
+  src: local('Georgia Italic'), local('Georgia-Italic'), local('Times New Roman Italic');
+  size-adjust: 77.87%;
+  ascent-override: 118.66%;
+  descent-override: 36.86%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Montserrat Fallback';
+  font-style: normal;
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+  size-adjust: 109.47%;
+  ascent-override: 88.43%;
+  descent-override: 22.93%;
+  line-gap-override: 0%;
+}
+
 /* ─── Reset ─── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -32,8 +84,8 @@
   --white: #f5f3f0;
   --cream: #faf8f5;
 
-  --heading: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-  --body: 'Montserrat', 'Segoe UI', sans-serif;
+  --heading: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+  --body: 'Montserrat', 'Montserrat Fallback', 'Segoe UI', sans-serif;
 
   font-size: 16px;
   color-scheme: dark;
@@ -50,10 +102,14 @@ body {
   font-family: var(--body);
   font-weight: 300;
   letter-spacing: 0.04em;
+  font-variant-numeric: lining-nums; /* Cormorant's old-style 1 reads as an I at display sizes */
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+h1, h2, h3, blockquote { text-wrap: balance; }
+p { text-wrap: pretty; }
 
 /* ─── Scrollbar ─── */
 ::-webkit-scrollbar { width: 3px; }

@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Hero frame sets, generated from frames-src/ by scripts/optimize-frames.mjs
+public/frames-phone-v1
+public/frames-desktop-v1

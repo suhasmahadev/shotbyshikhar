@@ -89,7 +89,7 @@
   height: var(--card-h);
   margin-left: calc(var(--card-w) / -2);
   transform-style: preserve-3d;
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -135,10 +135,9 @@
 .ac-card__sweep {
   position: absolute;
   inset: -1px;
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 240, 210, 0.16) 48%, rgba(255, 240, 210, 0.04) 56%, transparent 64%);
+  background: linear-gradient(105deg, transparent 38%, rgba(250, 246, 236, 0.16) 48%, rgba(250, 246, 236, 0.04) 56%, transparent 64%);
   transform: translateX(-130%);
   pointer-events: none;
-  mix-blend-mode: screen;
 }
 .ac-card.is-active .ac-card__sweep { animation: rimSweep 1.6s 0.25s cubic-bezier(0.3, 0, 0.2, 1) both; }
 @keyframes rimSweep { to { transform: translateX(130%); } }
@@ -209,7 +208,7 @@
   min-width: 0;
   width: min(62vw, 260px);
   text-align: center;
-  animation: captionIn 0.5s var(--ease-out-expo);
+  animation: albumCaptionIn 0.7s var(--ease-out-expo);
 }
 .albums-caption__text h3 {
   font-family: var(--heading);
@@ -226,15 +225,15 @@
   letter-spacing: 0.04em;
   color: rgba(245, 243, 240, 0.55);
 }
-@keyframes captionIn {
+@keyframes albumCaptionIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
 
 .albums-arrow {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -322,7 +321,8 @@
   font-family: var(--heading);
   font-weight: 300;
   font-style: italic;
-  font-size: clamp(110px, 34vw, 280px);
+  /* --len = letters in the title: long names scale down to stay inside the screen */
+  font-size: min(clamp(110px, 34vw, 280px), calc(92vw / (var(--len, 8) * 0.44)));
   line-height: 1;
   white-space: nowrap;
   letter-spacing: -0.02em;

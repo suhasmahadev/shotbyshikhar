@@ -1,13 +1,24 @@
 // Albums section: V-coverflow carousel; tapping the centre album opens it with a liquid glass transition.
 // The room is lit by the album in front (its cover, blurred, in black and ivory), and the album's
 // name is set huge behind the cards, drifting against the swipe.
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AlbumCarousel } from './AlbumCarousel';
-import { AlbumDetail } from './AlbumDetail';
 import { AmbientCover } from './AmbientCover';
 import { Arrow } from './Arrow';
 import { FALLBACK_ALBUMS, coverOf, fetchAlbums, type Album } from '../../lib/albums';
 import './Albums.css';
+
+// The detail view brings GSAP with it, so it is its own chunk, fetched in the background once the page is up.
+const loadDetail = () => import('./AlbumDetail');
+const AlbumDetail = lazy(() => loadDetail()
+  .then((m): { default: typeof m.AlbumDetail | typeof DetailUnavailable } => ({ default: m.AlbumDetail }))
+  .catch(() => ({ default: DetailUnavailable })));
+
+/** The chunk could not be fetched (offline, or a new deploy): put the card back instead of crashing the page. */
+function DetailUnavailable({ onClosed }: { onClosed: () => void }) {
+  useEffect(onClosed);
+  return null;
+}
 
 type OpenState = { index: number; rect: DOMRect };
 
@@ -28,6 +39,11 @@ export function Albums() {
       .then(list => { if (list.length) setAlbums(list); })
       .catch(() => { /* API offline: keep the blank-slot fallback */ });
     return () => ctrl.abort();
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => { loadDetail().catch(() => { /* retried when an album is opened */ }); }, 4500);
+    return () => clearTimeout(t);
   }, []);
 
   const album = albums[active] ?? albums[0];
@@ -51,7 +67,7 @@ export function Albums() {
       <div className="albums-stage-wrap">
         {album && (
           <div ref={giantRef} className="albums-giant" aria-hidden="true">
-            <span key={album.id}>{album.title}</span>
+            <span key={album.id} style={{ '--len': album.title.length } as React.CSSProperties}>{album.title}</span>
           </div>
         )}
         <AlbumCarousel
@@ -101,16 +117,18 @@ export function Albums() {
       </div>
 
       {open && albums[open.index] && (
-        <AlbumDetail
-          album={albums[open.index]}
-          index={open.index}
-          total={albums.length}
-          originRect={open.rect}
-          onClosed={() => {
-            setOpen(null);
-            lastOpener.current?.closest<HTMLElement>('.ac-stage')?.focus({ preventScroll: true });
-          }}
-        />
+        <Suspense fallback={null}>
+          <AlbumDetail
+            album={albums[open.index]}
+            index={open.index}
+            total={albums.length}
+            originRect={open.rect}
+            onClosed={() => {
+              setOpen(null);
+              lastOpener.current?.closest<HTMLElement>('.ac-stage')?.focus({ preventScroll: true });
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

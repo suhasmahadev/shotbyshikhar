@@ -10,7 +10,8 @@
   border-radius: 20px;
   overflow: hidden;
   transition: transform var(--dur-base) var(--ease-in-out),
-              opacity var(--dur-base) ease;
+              opacity var(--dur-base) ease,
+              background-color var(--dur-base) ease;
   contain: layout paint;
 
   /* Liquid glass base */
@@ -33,6 +34,9 @@
     inset 0 -1px 0 rgba(255,255,255,0.03);
 }
 
+/* the open menu needs a solid enough pane for its links to read over the hero */
+.navbar.menu-open { background: rgba(8, 8, 8, 0.86); }
+
 .navbar.hidden {
   transform: translateX(-50%) translateY(-120%);
   opacity: 0;
@@ -42,7 +46,7 @@
 .nav-inner {
   display: flex;
   align-items: center;
-  padding: 14px 24px;
+  padding: 8px 24px;
   gap: 20px;
 }
 
@@ -53,10 +57,11 @@
   align-items: baseline;
   gap: 1px;
   flex-shrink: 0;
+  line-height: 44px;
 }
 
 .logo-script {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--heading);
   font-size: 22px;
   font-weight: 400;
   font-style: italic;
@@ -65,10 +70,10 @@
 }
 
 .logo-serif {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 11px;
+  font-family: var(--body);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--white);
   opacity: 0.85;
@@ -84,13 +89,16 @@
 
 .nav-link {
   font-family: var(--body);
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(245, 243, 240, 0.7);
   text-decoration: none;
-  padding: 8px 12px;
+  padding: 0 12px;
   border-radius: 10px;
   transition: color 0.25s, background 0.25s;
 }
@@ -103,16 +111,19 @@
 /* CTA */
 .nav-cta {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--body);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #f5f0e6;
   text-decoration: none;
   background: var(--glass-fill);
   border: 1px solid var(--glass-border);
-  padding: 9px 18px;
+  padding: 0 18px;
   border-radius: 12px;
   transition: opacity 0.25s, transform 0.25s, box-shadow 0.25s;
   box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
@@ -131,12 +142,16 @@
 .hamburger {
   display: none;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
+  width: 44px;
+  height: 44px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
-  margin-left: auto;
+  padding: 0;
+  margin: 0 -10px 0 auto; /* the 44px target reaches past the icon; the icon stays where it was */
 }
 
 .hamburger span {
@@ -183,7 +198,7 @@
   text-transform: uppercase;
   color: rgba(245, 243, 240, 0.8);
   text-decoration: none;
-  padding: 12px 16px;
+  padding: 14px 16px;
   border-radius: 10px;
   transition: color 0.2s, background 0.2s;
 }
@@ -206,5 +221,5 @@
   .nav-links, .nav-cta { display: none; }
   .hamburger { display: flex; }
   .mobile-menu { display: block; }
-  .nav-inner { padding: 12px 20px; }
+  .nav-inner { padding: 4px 20px; }
 }

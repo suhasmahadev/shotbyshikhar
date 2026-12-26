@@ -30,7 +30,9 @@ export function Contact() {
 
           <div className="contact-details">
             <div className="contact-item">
-              <span className="ci-icon">📱</span>
+              <svg className="ci-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" stroke="none" />
+              </svg>
               <div>
                 <p className="ci-label">Instagram</p>
                 <a href="https://instagram.com/shortbyshikhar" target="_blank" rel="noreferrer" className="ci-value">
@@ -39,14 +41,18 @@ export function Contact() {
               </div>
             </div>
             <div className="contact-item">
-              <span className="ci-icon">📍</span>
+              <svg className="ci-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 22s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" />
+              </svg>
               <div>
                 <p className="ci-label">Based in</p>
                 <p className="ci-value">India — Available Nationwide</p>
               </div>
             </div>
             <div className="contact-item">
-              <span className="ci-icon">🕐</span>
+              <svg className="ci-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" /><path d="M12 6.5V12l3.5 2" />
+              </svg>
               <div>
                 <p className="ci-label">Response Time</p>
                 <p className="ci-value">Within 24 hours</p>

@@ -34,10 +34,10 @@
 
 .footer-tagline {
   font-family: var(--body);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 300;
-  letter-spacing: 0.12em;
-  color: rgba(245,243,240,0.35);
+  letter-spacing: 0.08em;
+  color: rgba(245,243,240,0.55);
 }
 
 .footer-links {
@@ -49,13 +49,16 @@
 
 .footer-links a {
   font-family: var(--body);
-  font-size: 10px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(245,243,240,0.4);
+  color: rgba(245,243,240,0.55);
   text-decoration: none;
-  padding: 6px 12px;
+  padding: 0 12px;
   border-radius: 8px;
   transition: color 0.2s, background 0.2s;
 }
@@ -71,14 +74,14 @@
 }
 
 .footer-socials a {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 10px;
-  color: rgba(245,243,240,0.4);
+  color: rgba(245,243,240,0.55);
   transition: color 0.25s, border-color 0.25s, background 0.25s;
 }
 
@@ -101,8 +104,8 @@
 
 .footer-copy {
   font-family: var(--body);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 300;
-  letter-spacing: 0.1em;
-  color: rgba(245,243,240,0.25);
+  letter-spacing: 0.06em;
+  color: rgba(245,243,240,0.55);
 }

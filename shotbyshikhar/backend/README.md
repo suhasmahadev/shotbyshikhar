@@ -30,6 +30,26 @@ cd frontend && npm run dev      # site on http://localhost:5173, proxies /api an
 
 Admin panel: http://localhost:5173/admin (not linked anywhere on the site).
 
+## Adding photos in bulk
+
+Put your photos in the drop folder, `backend/import/`. It has one folder per album, named after the
+album: `Weddings`, `Pre-Wedding`, `Portraits`, `Corporate`, `Candid`, `Aerial`. The folder is
+git-ignored, so on a fresh copy of the project create it yourself. Then run:
+
+```bash
+cd backend
+npm run import-photos
+```
+
+- JPG, PNG, WebP and AVIF files are added to the matching album in name order. If the album has no
+  cover yet, the first photo added becomes the cover.
+- Your files stay where they are; the site uses optimised copies in `uploads/`.
+- Run it again whenever you add files. Photos already imported are skipped, including ones you later
+  deleted in the admin panel (the list is kept in `data/imported.json`).
+- A folder that matches no album is skipped. Create the album in the admin panel first.
+- Stop the backend before importing and start it again afterwards. A running backend does not see
+  the new photos, and saving something in the admin panel would overwrite them.
+
 ## Production
 
 ```bash

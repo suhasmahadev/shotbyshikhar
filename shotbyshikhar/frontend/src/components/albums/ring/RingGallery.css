@@ -1,0 +1,174 @@
+/* Ring gallery: the rest of an album as prints hanging from a turning rail. */
+.ring {
+  position: relative;
+  /* one screen for the stage plus the scroll that turns it, a print per --step */
+  --step: 30svh;
+  height: calc(100svh + var(--turns) * var(--step));
+  margin-bottom: calc(64px + env(safe-area-inset-bottom));
+  /* solid ground behind the prints, eased in so the album's own surface never shows an edge */
+  background: linear-gradient(to bottom, transparent, var(--black) 40svh, var(--black) calc(100% - 20svh), transparent);
+}
+
+.ring__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+.ring__stage.is-over { cursor: pointer; }
+.ring__stage.is-dragging { cursor: grabbing; }
+.ring__stage.is-held { cursor: default; touch-action: none; }
+
+/* the faintest lift behind the prints, so the ring has air around it */
+.ring__stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(58% 42% at 50% 40%, rgba(233, 228, 216, 0.055), transparent 72%);
+  pointer-events: none;
+}
+.ring__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: ring-in 1.1s var(--ease-out-quint) both;
+}
+@keyframes ring-in { from { opacity: 0; } }
+
+/* numbers under the prints */
+.ring__labels { position: absolute; inset: 0; pointer-events: none; }
+.ring__labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  font-family: var(--heading);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--gold-dark);
+  transition: color 0.4s ease;
+  will-change: transform;
+}
+.ring__labels span.is-front { color: var(--gold-light); }
+
+/* fixed tick over the front of the rail */
+.ring__marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.ring__marker::before {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  bottom: 6px;
+  width: 1px;
+  height: 22px;
+  background: linear-gradient(to top, var(--gold-light), rgba(245, 240, 230, 0.1));
+}
+
+/* keyboard focus */
+.ring__frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  border: 1px solid var(--gold-light);
+  pointer-events: none;
+}
+.ring__frame.is-on { display: block; }
+
+/* the full-size photo, laid exactly over the held print */
+.ring__photo {
+  position: absolute;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+.ring__photo.is-in { opacity: 1; transition-duration: 0.35s; }
+
+/* corners */
+.ring__foot {
+  position: absolute;
+  left: clamp(22px, 3.4vw, 48px);
+  bottom: calc(clamp(20px, 3.2vw, 40px) + env(safe-area-inset-bottom));
+  max-width: min(60%, 340px);
+  pointer-events: none;
+}
+.ring__count {
+  font-family: var(--heading);
+  font-size: 20px;
+  line-height: 44px;
+  letter-spacing: 0.06em;
+  color: var(--gold-dark);
+}
+.ring__now { font-size: 30px; color: var(--gold-light); }
+.ring__caption {
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--gold-dark);
+}
+
+.ring__view {
+  position: absolute;
+  right: clamp(12px, 3.4vw, 48px);
+  bottom: calc(clamp(20px, 3.2vw, 40px) + env(safe-area-inset-bottom));
+  display: none;
+  height: 44px;
+  padding: 0 10px;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* pointers that hover tilt the ring directly; touch gets the button */
+@media (hover: none), (pointer: coarse) {
+  .ring__view { display: block; }
+}
+
+.ring__btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--gold-light);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease, opacity 0.3s ease;
+}
+.ring__btn:hover:not(:disabled) { background: var(--glass-fill-hover); border-color: rgba(245, 240, 230, 0.4); }
+.ring__btn:disabled { opacity: 0.35; cursor: default; }
+.ring__btn:focus-visible, .ring__view:focus-visible { outline: 1px solid var(--gold-light); outline-offset: 3px; }
+
+.ring__held { animation: ring-in 0.6s ease both; }
+.ring__close {
+  position: absolute;
+  top: calc(clamp(16px, 2.4vw, 32px) + env(safe-area-inset-top));
+  right: clamp(18px, 2.4vw, 32px);
+}
+.ring__steps {
+  position: absolute;
+  right: clamp(18px, 2.4vw, 32px);
+  bottom: calc(clamp(20px, 3.2vw, 40px) + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}

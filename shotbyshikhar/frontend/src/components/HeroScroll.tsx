@@ -31,7 +31,7 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
   const vigRef      = useRef<HTMLDivElement>(null);
   const sheenRef    = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef(0);
+  const progressRef = useRef(-1);
   const geomRef     = useRef({ top: 0, range: 1 });
   const beatIdxRef  = useRef(0);
   const activeRef   = useRef(true);
@@ -110,6 +110,7 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
       if (!isActive && !wasActive) return;
       wasActive = isActive; // one final pass on the transition frame so the bar ends at 1
       const p = getProgress();
+      if (p === progressRef.current) return; // nothing scrolled: no style writes
       progressRef.current = p;
 
       if (progressBarRef.current) {
@@ -162,7 +163,7 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
     sheenRef,
     getScrollVel: () => scrollStore.velocity,
     getMouseXY:  () => [scrollStore.mouseX, scrollStore.mouseY],
-    getProgress: () => progressRef.current,
+    getProgress: () => Math.max(0, progressRef.current),
     enabled: !REDUCED,
     activeRef,
   });

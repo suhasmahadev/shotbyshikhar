@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { addTicker, removeTicker } from '../lib/ticker';
 import { TOTAL_FRAMES, SRC_W, SRC_H, FOCAL_X, FOCAL_Y, CRITICAL_FRAMES, frameUrl } from '../lib/frames';
+import { onFirstScreenPainted } from '../lib/firstScreen';
 import { resetFrameLoad, reportFrameLoad } from '../lib/frameLoad';
 import { clamp01, damp } from '../lib/math';
 import { scrollStore } from '../lib/scrollStore';
@@ -83,6 +84,7 @@ export function useFrameSequence({
     const bitmapKey: (string | null)[] = Array(TOTAL_FRAMES).fill(null);
     const fetching: boolean[] = Array(TOTAL_FRAMES).fill(false);
     const decoding: boolean[] = Array(TOTAL_FRAMES).fill(false);
+    let bulkOpen = false; // only frame 0 is fetched until the first screen has painted
     let fetchedAll = false;
     let fetchedCount = 0;
     let activeFetches = 0;
@@ -137,12 +139,14 @@ export function useFrameSequence({
 
     let cssW = canvas.clientWidth || window.innerWidth;
     let cssH = canvas.clientHeight || window.innerHeight;
+    let geomH = cssH; // height the current geometry was built for
     let g: CropGeom = computeCrop(SRC_W, SRC_H, cssW, cssH, Math.min(window.devicePixelRatio || 1, 2), undefined, FOCAL_X, FOCAL_Y);
     let maxBitmaps = bitmapBudget(g.W, g.H, isCoarse ? BUDGET_COARSE : BUDGET_DESKTOP);
     canvas.width = g.W;
     canvas.height = g.H;
 
     function applyGeometry(force = false) {
+      geomH = cssH;
       const ng = computeCrop(SRC_W, SRC_H, cssW, cssH, Math.min(window.devicePixelRatio || 1, 2), undefined, FOCAL_X, FOCAL_Y);
       const nMax = bitmapBudget(ng.W, ng.H, isCoarse ? BUDGET_COARSE : BUDGET_DESKTOP);
       if (!force && ng.key === g.key) return;
@@ -160,8 +164,13 @@ export function useFrameSequence({
 
     let geomTimer: ReturnType<typeof setTimeout> | undefined;
     const ro = new ResizeObserver(([e]) => {
-      cssW = e.contentRect.width || cssW;
-      cssH = e.contentRect.height || cssH;
+      const w = e.contentRect.width || cssW;
+      const h = e.contentRect.height || cssH;
+      // A phone's address bar sliding away only changes the height. The canvas is object-fit: cover, so it
+      // stays correct as is; rebuilding would re-decode every bitmap in the middle of a scroll.
+      if (isCoarse && w === cssW && Math.abs(h - geomH) < geomH * 0.2) return;
+      cssW = w;
+      cssH = h;
       clearTimeout(geomTimer);
       geomTimer = setTimeout(() => applyGeometry(), 120);
     });
@@ -172,7 +181,7 @@ export function useFrameSequence({
       if (fetching[i] || disposed) return;
       fetching[i] = true;
       activeFetches++;
-      fetch(frameUrl(i), { signal: abort.signal, priority: i === 0 ? 'high' : 'auto' } as RequestInit)
+      fetch(frameUrl(i), { signal: abort.signal, priority: i === 0 ? 'high' : i < CRITICAL_FRAMES ? 'auto' : 'low' } as RequestInit)
         .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
         .then(blob => {
           if (disposed) return;
@@ -199,7 +208,7 @@ export function useFrameSequence({
 
     // Spec 4.1: priority order: warm -> near (sorted by distance from lead frame) -> far
     function buildFetchQueue(lead: number) {
-      if (fetchedAll) return;
+      if (fetchedAll || !bulkOpen) return;
       const warm: number[] = [];
       const rest: number[] = [];
       for (let i = 0; i < TOTAL_FRAMES; i++) {
@@ -349,13 +358,13 @@ export function useFrameSequence({
       }
     }
 
-    // Spec 7.2: warm frame 0 immediately at high priority, then start the queue right away
-    // (idle callbacks are starved while the intro animates)
-    if (still) fetchFrame(stillFrame!);
-    else {
-      fetchFrame(0);
-      buildFetchQueue(0);
-    }
+    // Spec 7.2: warm frame 0 immediately at high priority, then start the queue as soon as the first
+    // screen has painted (idle callbacks are starved while the intro animates)
+    fetchFrame(still ? stillFrame! : 0);
+    const offFirstScreen = still ? undefined : onFirstScreenPainted(() => {
+      bulkOpen = true;
+      buildFetchQueue(Math.max(0, lastLead));
+    });
 
     // Spec 7.7: resume fetches when tab is visible again
     const onVis = () => {
@@ -424,6 +433,7 @@ export function useFrameSequence({
 
     return () => {
       disposed = true;
+      offFirstScreen?.();
       abort.abort();
       document.removeEventListener('visibilitychange', onVis);
       coarseMq.removeEventListener('change', onCoarse);

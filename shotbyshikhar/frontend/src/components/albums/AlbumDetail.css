@@ -81,8 +81,8 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 40px;
-  padding: 0 16px 0 5px;
+  height: 44px;
+  padding: 0 16px 0 7px;
   border-radius: 999px;
   font-family: var(--body);
   font-size: 12px;
@@ -118,8 +118,8 @@ button.glass-pill:hover {
   padding: 0 16px;
   cursor: default;
   color: rgba(245, 243, 240, 0.55);
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 12px;
+  letter-spacing: 0.18em;
 }
 
 .ad-top {
@@ -213,8 +213,8 @@ button.glass-pill:hover {
 .ad-stat--small {
   height: 44px;
   padding: 0 18px;
-  font-size: 11px;
-  letter-spacing: 0.22em;
+  font-size: 12px;
+  letter-spacing: 0.2em;
   color: var(--gold);
 }
 
@@ -298,7 +298,7 @@ button.glass-pill:hover {
   max-width: calc(100% - 20px);
   height: 32px;
   padding: 0 14px;
-  font-size: 11px;
+  font-size: 12px;
   cursor: default;
   white-space: nowrap;
   overflow: hidden;

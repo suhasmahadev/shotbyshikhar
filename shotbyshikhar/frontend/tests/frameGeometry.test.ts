@@ -40,3 +40,8 @@ test('focal point', () => {
   assert.equal(computeCrop(1080, 1920, 1440, 960, 2, 2_400_000, 0.5, 0).sy, 0);
   assert.equal(computeCrop(1080, 1920, 1440, 960, 2).sy, 600);
 });
+test('phone frame set 720x1280: same crop as the 1080 set, lighter bitmaps', () => {
+  const g = computeCrop(720, 1280, 390, 844, 3);
+  near(g.sw, 591); assert.equal(g.sh, 1280); near(g.W, 591); near(g.H, 1280);
+  assert.equal(bitmapBudget(g.W, g.H, 128e6), 42);
+});

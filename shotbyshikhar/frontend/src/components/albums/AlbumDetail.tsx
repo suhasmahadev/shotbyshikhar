@@ -3,7 +3,7 @@
 // (width leads height, so it flows rather than scales), the cover dissolves into the blur,
 // then the album content settles in through a fading SVG displacement ripple.
 // Closing plays the same timeline in reverse back into the card.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { coverOf, type Album } from '../../lib/albums';
@@ -11,6 +11,19 @@ import { scrollStore } from '../../lib/scrollStore';
 import { prefersReducedMotion } from '../../lib/motion';
 import { Arrow } from './Arrow';
 import './AlbumDetail.css';
+
+const GRID_COUNT = 4; // photos shown as shapes; the rest hang on the ring
+
+// Its own chunk, only fetched for albums with more than GRID_COUNT photos.
+const RingGallery = lazy(() => import('./ring/RingGallery')
+  .then((m): { default: typeof m.RingGallery | typeof RingUnavailable } => ({ default: m.RingGallery }))
+  .catch(() => ({ default: RingUnavailable })));
+
+/** The chunk could not be fetched: hand the photos back to the grid. */
+function RingUnavailable({ onUnavailable }: { onUnavailable: () => void }) {
+  useEffect(onUnavailable, [onUnavailable]);
+  return null;
+}
 
 type Props = {
   album: Album;
@@ -36,6 +49,13 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
   useEffect(() => {
     onClosedRef.current = onClosed;
   });
+
+  // The ring needs WebGL2 and motion; without them every photo stays in the grid.
+  const [ringOk, setRingOk] = useState(() => !prefersReducedMotion() && 'WebGL2RenderingContext' in window);
+  const [opened, setOpened] = useState(false);
+  const dropRing = useCallback(() => setRingOk(false), []);
+  const ringPhotos = useMemo(() => album.photos.slice(GRID_COUNT), [album.photos]);
+  const showRing = ringOk && ringPhotos.length > 0;
 
   const cover = coverOf(album);
   const filterId = `lg-liquid-${album.id}`;
@@ -83,7 +103,10 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
     const tl = gsap.timeline({
       paused: true,
       onUpdate: applyRadius,
-      onComplete: () => backRef.current?.focus({ preventScroll: true }),
+      onComplete: () => {
+        backRef.current?.focus({ preventScroll: true });
+        setOpened(true);
+      },
       onReverseComplete: () => onClosedRef.current(),
     });
     tl.to(scrimRef.current, { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0)
@@ -138,6 +161,17 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Photos that join the grid because the ring dropped out flow in like the others.
+  useEffect(() => {
+    if (ringOk) return;
+    const io = new IntersectionObserver(
+      entries => entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('is-in'); }),
+      { root: contentRef.current },
+    );
+    contentRef.current?.querySelectorAll('.ad-photo:not(.is-in)').forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [ringOk]);
+
   const close = () => {
     const tl = tlRef.current;
     if (!tl || closingRef.current) return;
@@ -171,8 +205,9 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
   });
 
   const photos = album.photos;
-  const left = photos.filter((_, i) => i % 2 === 0);
-  const right = photos.filter((_, i) => i % 2 === 1);
+  const gridPhotos = showRing ? photos.slice(0, GRID_COUNT) : photos;
+  const left = gridPhotos.filter((_, i) => i % 2 === 0);
+  const right = gridPhotos.filter((_, i) => i % 2 === 1);
   const placeholders = photos.length === 0;
 
   return createPortal(
@@ -258,6 +293,11 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
             )}
           </div>
         </div>
+        {showRing && (
+          <Suspense fallback={null}>
+            <RingGallery photos={ringPhotos} title={album.title} ready={opened} onUnavailable={dropRing} />
+          </Suspense>
+        )}
       </div>
     </div>,
     document.body,

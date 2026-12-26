@@ -32,10 +32,10 @@
 
 .about-para {
   font-family: var(--body);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 300;
-  letter-spacing: 0.04em;
-  color: rgba(245,243,240,0.6);
+  letter-spacing: 0.02em;
+  color: rgba(245,243,240,0.68);
   line-height: 1.8;
   margin-bottom: 20px;
 }
@@ -52,7 +52,7 @@
 
 .philosophy-line {
   flex-shrink: 0;
-  width: 2px;
+  width: 1px;
   height: 60px;
   background: linear-gradient(to bottom, var(--gold), transparent);
   border-radius: 2px;
@@ -61,7 +61,7 @@
 
 blockquote {
   font-family: var(--heading);
-  font-size: 17px;
+  font-size: 21px;
   font-style: italic;
   font-weight: 300;
   color: rgba(245,243,240,0.7);
@@ -113,9 +113,9 @@ blockquote {
 
 .about-year-badge {
   font-family: var(--body);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: rgba(245,240,230,0.7);
   padding: 6px 16px;
@@ -133,9 +133,9 @@ blockquote {
 
 .about-tags span {
   font-family: var(--body);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(245,240,230,0.6);
   padding: 5px 12px;
@@ -146,7 +146,7 @@ blockquote {
 /* ─── Primary glass button (moved from Hero.css, which is never loaded) ─── */
 .btn-primary {
   font-family: var(--body);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;

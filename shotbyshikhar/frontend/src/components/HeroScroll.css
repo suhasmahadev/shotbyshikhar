@@ -32,6 +32,7 @@
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: cover; /* keeps the picture true while the box changes height (phone address bar) */
   /* canvas element itself is sized to physical pixels in JS */
 }
 
@@ -39,28 +40,28 @@
 .hero-shimmer {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    110deg,
-    #0a0a0a 25%,
-    #1a1810 50%,
-    #0a0a0a 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease infinite;
+  overflow: hidden;
+  background: #0a0a0a;
   transition: opacity 0.6s ease;
+}
+/* the band of light slides on the compositor instead of repainting the full screen every frame */
+.hero-shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -200%;
+  background: linear-gradient(110deg, #0a0a0a 25%, #1a1917 50%, #0a0a0a 75%) 0 0 / 66.667% 100%;
+  animation: shimmer 1.4s ease infinite;
 }
 .hero-shimmer.hidden {
   opacity: 0;
   pointer-events: none;
-  animation: none;
   visibility: hidden;
   transition: opacity .6s var(--ease-out-quint), visibility 0s linear .6s;
 }
 
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
+.hero-shimmer.hidden::before { animation: none; }
+
+@keyframes shimmer { to { transform: translateX(66.667%); } }
 
 /* ── Vignette ── */
 .hero-vignette {
@@ -128,7 +129,7 @@
 .hero-brand.visible { opacity: 1; transform: none; }
 
 .brand-script {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--heading);
   font-size: 26px;
   font-weight: 400;
   font-style: italic;
@@ -137,10 +138,10 @@
 }
 
 .brand-serif {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 11px;
+  font-family: var(--body);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgba(245, 243, 240, 0.85);
 }
@@ -160,26 +161,30 @@
 .hero-caption.visible { opacity: 1; }
 
 .caption-eyebrow {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 9px;
+  font-family: var(--body);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 10px;
 }
 
 .caption-heading {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(44px, 12vw, 80px);
+  font-family: var(--heading);
+  font-size: clamp(44px, 12vw, 96px);
   font-weight: 300;
   line-height: 0.95;
-  color: #fff;
+  letter-spacing: -0.01em;
+  color: #fffdf8;
   margin-bottom: 14px;
   display: flex;
   flex-direction: column;
-  animation: captionIn 0.5s var(--ease-out-expo) forwards;
 }
+
+/* each beat settles in line by line */
+.caption-heading span,
+.caption-heading em { animation: heroCaptionIn 0.9s var(--ease-out-expo) both; }
 
 .caption-heading span {
   display: block;
@@ -188,20 +193,21 @@
 .caption-heading em {
   font-style: italic;
   color: var(--gold);
+  animation-delay: 0.07s;
 }
 
-@keyframes captionIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes heroCaptionIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
 }
 
 .caption-sub {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 11px;
+  font-family: var(--body);
+  font-size: 13px;
   font-weight: 300;
-  letter-spacing: 0.08em;
-  color: rgba(245, 243, 240, 0.55);
-  animation: captionIn 0.5s var(--ease-out-expo) 0.08s both;
+  letter-spacing: 0.05em;
+  color: rgba(245, 243, 240, 0.7);
+  animation: heroCaptionIn 0.9s var(--ease-out-expo) 0.14s both;
 }
 
 /* ══ SCROLL HINT ══ */
@@ -230,11 +236,11 @@
 }
 
 .hero-scroll-hint span {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 9px;
+  font-family: var(--body);
+  font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(245, 243, 240, 0.4);
+  color: rgba(245, 243, 240, 0.55);
   writing-mode: vertical-rl;
 }
 
@@ -303,12 +309,12 @@
 }
 
 .hero-after-arrow span {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 9px;
+  font-family: var(--body);
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(245, 243, 240, 0.35);
+  color: rgba(245, 243, 240, 0.5);
 }
 
 /* ══ Mobile tweaks ══ */

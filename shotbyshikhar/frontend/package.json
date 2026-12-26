@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "frames": "node scripts/optimize-frames.mjs",
+    "predev": "npm run frames",
     "dev": "vite",
+    "prebuild": "npm run frames",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

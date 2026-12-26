@@ -1,11 +1,10 @@
 // Gallery — horizontal infinite marquee strip using sample frames
 import { useEffect, useRef } from 'react';
+import { frameFileUrl } from '../lib/frames';
 import './Gallery.css';
 
 // Sample 12 frames spread across the sequence for the mosaic
-const PREVIEW_FRAMES = [1, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220].map(
-  n => `/frames-webp/ezgif-frame-${String(n).padStart(3, '0')}.webp`
-);
+const PREVIEW_FRAMES = [1, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220].map(frameFileUrl);
 
 export function Gallery() {
   const stripRef = useRef<HTMLDivElement>(null);
