@@ -1,19 +1,40 @@
 {
-  "name": "shotbyshikhar",
+  "name": "frontend",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "photos": "node scripts/photos.mjs",
-    "predev": "node scripts/photos.mjs",
+    "frames": "node scripts/optimize-frames.mjs",
+    "predev": "npm run frames",
     "dev": "vite",
-    "prebuild": "node scripts/photos.mjs",
-    "build": "tsc --noEmit && vite build",
+    "prebuild": "npm run frames",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
     "preview": "vite preview"
   },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.29",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
   "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@eslint/js": "^10.0.1",
+    "@rolldown/plugin-babel": "^0.2.3",
+    "@types/babel__core": "^7.20.5",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "eslint": "^10.10.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.6",
+    "globals": "^17.12.0",
     "sharp": "^0.35.5",
     "typescript": "~6.0.2",
+    "typescript-eslint": "^8.69.0",
     "vite": "^8.3.0"
   }
 }

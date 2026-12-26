@@ -1,0 +1,22 @@
+{
+  "albums": [
+    { "id": "alb_weddings", "title": "Weddings", "category": "Ceremony", "year": "2025",
+      "description": "From the first glance to the last dance. Every vow, every quiet look in between.",
+      "coverId": null, "photos": [] },
+    { "id": "alb_prewedding", "title": "Pre-Wedding", "category": "Couples", "year": "2025",
+      "description": "Two people, one city, golden hour. Unhurried stories before the big day.",
+      "coverId": null, "photos": [] },
+    { "id": "alb_portraits", "title": "Portraits", "category": "People", "year": "2024",
+      "description": "Faces held still for a second, so the feeling stays for years.",
+      "coverId": null, "photos": [] },
+    { "id": "alb_corporate", "title": "Corporate", "category": "Events", "year": "2024",
+      "description": "Launches, conferences and stages, documented with quiet precision.",
+      "coverId": null, "photos": [] },
+    { "id": "alb_candid", "title": "Candid", "category": "Lifestyle", "year": "2024",
+      "description": "Unscripted moments, the real magic between the poses.",
+      "coverId": null, "photos": [] },
+    { "id": "alb_aerial", "title": "Aerial", "category": "Drone", "year": "2023",
+      "description": "Scale and silence from above. The wide view that sets the scene.",
+      "coverId": null, "photos": [] }
+  ]
+}
