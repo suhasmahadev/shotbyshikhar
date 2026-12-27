@@ -1,12 +1,13 @@
 // /admin — not linked anywhere on the site. Real protection is server-side:
 // every write needs a valid signed session cookie from /api/admin/login.
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, checkFiles, ACCEPTED } from './api';
+import { api, ApiError, checkFile, ACCEPTED, MAX_FILES } from './api';
 import type { Album, Photo } from '../lib/albums';
 import './admin.css';
 
 export default function AdminApp() {
   const [user, setUser] = useState<string | null | undefined>(undefined);
+  const [setupError, setSetupError] = useState('');
 
   useEffect(() => {
     document.title = 'Admin · Shortbyshikhar';
@@ -14,18 +15,21 @@ export default function AdminApp() {
     meta.name = 'robots';
     meta.content = 'noindex, nofollow';
     document.head.appendChild(meta);
-    api.me().then(r => setUser(r.user)).catch(() => setUser(null));
+    api.me().then(r => setUser(r.user)).catch(err => {
+      if (err instanceof ApiError && err.status === 503) setSetupError(err.message);
+      setUser(null);
+    });
   }, []);
 
   if (user === undefined) return <div className="adm-shell adm-center"><p className="adm-muted">Loading…</p></div>;
-  if (!user) return <Login onDone={setUser} />;
+  if (!user) return <Login initialError={setupError} onDone={setUser} />;
   return <Dashboard user={user} onSignedOut={() => setUser(null)} />;
 }
 
-function Login({ onDone }: { onDone: (u: string) => void }) {
+function Login({ initialError, onDone }: { initialError: string; onDone: (u: string) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
   return (
@@ -67,6 +71,7 @@ function Dashboard({ user, onSignedOut }: { user: string; onSignedOut: () => voi
   const [albums, setAlbums] = useState<Album[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const toastTimer = useRef(0);
 
   const notify = (text: string, bad = false) => {
@@ -90,8 +95,9 @@ function Dashboard({ user, onSignedOut }: { user: string; onSignedOut: () => voi
   useEffect(() => {
     api.albums().then(r => {
       setAlbums(r.albums);
+      setNotice(r.notice);
       setSelectedId(r.albums[0]?.id ?? null);
-    }).catch(() => notify('Could not load albums. Is the backend running?', true));
+    }).catch(err => notify(err instanceof ApiError ? err.message : 'Could not load albums. Is the backend running?', true));
   }, []);
 
   const replaceAlbum = (a: Album) => setAlbums(list => list.map(x => (x.id === a.id ? a : x)));
@@ -115,6 +121,7 @@ function Dashboard({ user, onSignedOut }: { user: string; onSignedOut: () => voi
         </div>
       </header>
       <p className="adm-muted adm-signed">Signed in as {user}</p>
+      {notice && <p className="adm-error adm-notice" role="alert">{notice}</p>}
 
       <div className="adm-layout">
         <aside className="adm-albums">
@@ -189,7 +196,8 @@ function AlbumEditor({ album, run, onChange, onDeleted }: {
     title: album.title, category: album.category, year: album.year, description: album.description,
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+  const [failures, setFailures] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const dirty = form.title !== album.title || form.category !== album.category
@@ -197,12 +205,36 @@ function AlbumEditor({ album, run, onChange, onDeleted }: {
 
   const upload = async (files: File[]) => {
     if (!files.length) return;
-    const problem = checkFiles(files);
-    if (problem) { await run(() => Promise.reject(new Error(problem))); return; }
-    setUploading(true);
-    const r = await run(() => api.addPhotos(album.id, files), `${files.length} photo${files.length > 1 ? 's' : ''} added.`);
-    setUploading(false);
-    if (r) onChange(r.album);
+    if (files.length > MAX_FILES) {
+      await run(() => Promise.reject(new Error(`Upload at most ${MAX_FILES} images at a time.`)));
+      return;
+    }
+    setFailures([]);
+    const failed: string[] = [];
+    let added = 0;
+    for (const [i, file] of files.entries()) {
+      setProgress({ current: i + 1, total: files.length });
+      try {
+        const problem = checkFile(file);
+        if (problem) throw new Error(problem);
+        const r = await api.addPhoto(album.id, file);
+        added += 1;
+        onChange(r.album);
+      } catch (err) {
+        // An expired session or missing storage fails every remaining file the same way.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 503)) {
+          await run(() => Promise.reject(err));
+          failed.push(`Stopped at "${file.name}": ${err.message}`);
+          break;
+        }
+        const reason = err instanceof Error ? err.message : 'Upload failed.';
+        failed.push(reason.includes(file.name) ? reason : `"${file.name}": ${reason}`);
+      }
+      setFailures([...failed]);
+    }
+    setFailures(failed);
+    setProgress(null);
+    if (added) await run(() => Promise.resolve(), `${added} photo${added > 1 ? 's' : ''} added.`);
   };
 
   const move = async (photo: Photo, dir: -1 | 1) => {
@@ -266,13 +298,18 @@ function AlbumEditor({ album, run, onChange, onDeleted }: {
         className={`adm-drop${dragOver ? ' is-over' : ''}`}
         onDragOver={e => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
-        onDrop={e => { e.preventDefault(); setDragOver(false); upload(Array.from(e.dataTransfer.files)); }}
+        onDrop={e => { e.preventDefault(); setDragOver(false); if (!progress) upload(Array.from(e.dataTransfer.files)); }}
       >
-        <p>{uploading ? 'Uploading…' : 'Drop photos here, or'}</p>
-        <button className="adm-btn adm-btn--gold" disabled={uploading} onClick={() => fileRef.current?.click()}>
+        <p role="status">{progress ? `Uploading ${progress.current} of ${progress.total}…` : 'Drop photos here, or'}</p>
+        <button className="adm-btn adm-btn--gold" disabled={progress !== null} onClick={() => fileRef.current?.click()}>
           Choose photos
         </button>
-        <p className="adm-muted">JPEG, PNG, WebP or AVIF · up to 15 MB each · 20 at a time</p>
+        <p className="adm-muted">JPEG, PNG, WebP or AVIF · up to 50 MB each · {MAX_FILES} at a time</p>
+        {failures.length > 0 && (
+          <ul className="adm-failures" role="alert">
+            {failures.map((f, i) => <li key={i} className="adm-error">{f}</li>)}
+          </ul>
+        )}
         <input
           ref={fileRef}
           type="file"
@@ -298,9 +335,11 @@ function AlbumEditor({ album, run, onChange, onDeleted }: {
                 if (r) onChange(r.album);
               }}
               onReplace={async file => {
-                const problem = checkFiles([file]);
-                if (problem) { await run(() => Promise.reject(new Error(problem))); return; }
-                const r = await run(() => api.replacePhoto(album.id, p.id, file), 'Photo replaced.');
+                const r = await run(async () => {
+                  const problem = checkFile(file);
+                  if (problem) throw new Error(problem);
+                  return api.replacePhoto(album.id, p.id, file);
+                }, 'Photo replaced.');
                 if (r) onChange(r.album);
               }}
               onCaption={async caption => {

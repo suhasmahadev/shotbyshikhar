@@ -8,15 +8,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAuth } from './lib/auth.js';
 import { createStore } from './lib/store.js';
-import { saveImage, removeImage, UploadError, MAX_UPLOAD_BYTES, MAX_FILES_PER_REQUEST } from './lib/images.js';
+import { createStorage, NOT_CONNECTED } from './lib/storage.js';
+import { saveImage, UploadError, MAX_UPLOAD_BYTES, MAX_FILES_PER_REQUEST } from './lib/images.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const UPLOAD_DIR = path.join(ROOT, 'uploads');
 const DIST_DIR = path.resolve(ROOT, '../frontend/dist');
 const PORT = Number(process.env.PORT || 8787);
-const isProd = process.env.NODE_ENV === 'production';
-
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+// Vercel always serves over HTTPS behind its proxy, whatever NODE_ENV says.
+const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 
 const auth = createAuth({
   user: process.env.ADMIN_USER,
@@ -24,7 +23,9 @@ const auth = createAuth({
   secret: process.env.SESSION_SECRET,
   secure: isProd,
 });
-const store = createStore(path.join(ROOT, 'data'));
+if (auth.problem) console.warn(auth.problem);
+const storage = createStorage(ROOT);
+const store = createStore(storage);
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_FILES_PER_REQUEST, fields: 10 },
@@ -56,10 +57,21 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 // ── public ──
 app.get('/api/albums', wrap(async (_req, res) => {
-  res.set('Cache-Control', 'no-cache');
-  res.json({ albums: await store.all() });
+  let albums;
+  try {
+    albums = await store.all();
+  } catch (err) {
+    console.error(err);
+    // The site then falls back to the album list it ships with.
+    return res.status(502).json({ error: 'The albums are unavailable right now.' });
+  }
+  // On Vercel the CDN answers most visitors; an edit shows up on the site within a minute.
+  res.set('Cache-Control', storage.kind === 'disk' ? 'no-cache' : 'public, max-age=0, s-maxage=60');
+  res.json({ albums });
 }));
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true, index: false }));
+if (storage.kind === 'disk') {
+  app.use('/uploads', express.static(storage.uploadDir, { maxAge: '30d', immutable: true, index: false }));
+}
 
 // ── admin auth ──
 app.post('/api/admin/login', auth.login);
@@ -68,6 +80,16 @@ app.get('/api/admin/me', auth.me);
 
 const admin = express.Router();
 admin.use(auth.guard);
+admin.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && !storage.writable) return res.status(503).json({ error: NOT_CONNECTED });
+  next();
+});
+
+// Same data as the public list, never from a cache.
+admin.get('/albums', wrap(async (_req, res) => {
+  res.json({ albums: await store.all(), notice: storage.writable ? null : NOT_CONNECTED });
+}));
 
 admin.post('/albums', wrap(async (req, res) => {
   const title = text(req.body?.title, 60);
@@ -115,14 +137,15 @@ admin.patch('/albums/:id', wrap(async (req, res) => {
 
 admin.post('/albums/:id/move', wrap(async (req, res) => {
   const dir = req.body?.direction === 'up' ? -1 : 1;
-  await store.mutate((data) => {
+  const albums = await store.mutate((data) => {
     const i = data.albums.findIndex((a) => a.id === req.params.id);
     if (i < 0) throw Object.assign(new Error('Album not found.'), { status: 404 });
     const j = i + dir;
-    if (j < 0 || j >= data.albums.length) return;
+    if (j < 0 || j >= data.albums.length) return data.albums;
     [data.albums[i], data.albums[j]] = [data.albums[j], data.albums[i]];
+    return data.albums;
   });
-  res.json({ albums: await store.all() });
+  res.json({ albums });
 }));
 
 admin.delete('/albums/:id', wrap(async (req, res) => {
@@ -131,7 +154,7 @@ admin.delete('/albums/:id', wrap(async (req, res) => {
     data.albums = data.albums.filter((x) => x !== a);
     return a;
   });
-  await Promise.all(removed.photos.map((p) => removeImage(UPLOAD_DIR, p.src)));
+  await Promise.all(removed.photos.map((p) => storage.removeImage(p.src)));
   res.json({ ok: true });
 }));
 
@@ -144,9 +167,9 @@ admin.post('/albums/:id/photos', upload.array('photos', MAX_FILES_PER_REQUEST), 
   });
   const srcs = [];
   try {
-    for (const f of files) srcs.push(await saveImage(UPLOAD_DIR, f));
+    for (const f of files) srcs.push(await saveImage(storage, f));
   } catch (err) {
-    await Promise.all(srcs.map((s) => removeImage(UPLOAD_DIR, s)));
+    await Promise.all(srcs.map((s) => storage.removeImage(s)));
     throw err;
   }
   const album = await store.mutate((data) => {
@@ -160,7 +183,7 @@ admin.post('/albums/:id/photos', upload.array('photos', MAX_FILES_PER_REQUEST), 
 // Replace the image of an existing photo (multipart field "photo"), keeping its slot and caption.
 admin.put('/albums/:id/photos/:photoId', upload.single('photo'), wrap(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Choose an image.' });
-  const src = await saveImage(UPLOAD_DIR, req.file);
+  const src = await saveImage(storage, req.file);
   let old;
   const album = await store.mutate((data) => {
     const p = findPhoto(findAlbum(data, req.params.id), req.params.photoId);
@@ -168,10 +191,10 @@ admin.put('/albums/:id/photos/:photoId', upload.single('photo'), wrap(async (req
     p.src = src;
     return findAlbum(data, req.params.id);
   }).catch(async (err) => {
-    await removeImage(UPLOAD_DIR, src);
+    await storage.removeImage(src);
     throw err;
   });
-  await removeImage(UPLOAD_DIR, old);
+  await storage.removeImage(old);
   res.json({ album });
 }));
 
@@ -196,21 +219,21 @@ admin.delete('/albums/:id/photos/:photoId', wrap(async (req, res) => {
     if (a.coverId === p.id) a.coverId = null;
     return a;
   });
-  await removeImage(UPLOAD_DIR, src);
+  await storage.removeImage(src);
   res.json({ album });
 }));
 
 app.use('/api/admin', admin);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
-// ── production: serve the built site; /admin is the same SPA, never linked, never indexed ──
+// ── production: serve the built site; /admin has its own HTML page, never linked, never indexed ──
 if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR, { index: false }));
   app.get(/^\/admin(\/.*)?$/, (_req, res) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     res.set('Cache-Control', 'no-store');
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
+    res.sendFile(path.join(DIST_DIR, 'admin', 'index.html'));
   });
+  app.use(express.static(DIST_DIR, { index: false }));
   app.get(/.*/, (_req, res) => res.sendFile(path.join(DIST_DIR, 'index.html')));
 }
 

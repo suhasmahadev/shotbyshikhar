@@ -30,7 +30,7 @@ export function coverOf(album: Album): string | null {
   return c?.src ?? null;
 }
 
-// The static copy is written by backend/scripts/export-static.js for hosts that do not run the backend.
+// The static copy is written by backend/scripts/export-static.js, for when the backend does not answer.
 const SOURCES = ['/api/albums', '/photos/albums.json'];
 
 export async function fetchAlbums(signal?: AbortSignal): Promise<Album[]> {

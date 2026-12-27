@@ -6,11 +6,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createStore } from '../lib/store.js';
-import { saveImage, removeImage } from '../lib/images.js';
+import { createDiskStorage } from '../lib/storage.js';
+import { saveImage } from '../lib/images.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IMPORT_DIR = path.join(ROOT, 'import');
-const UPLOAD_DIR = path.join(ROOT, 'uploads');
 const DATA_DIR = path.join(ROOT, 'data');
 const RECORD_FILE = path.join(DATA_DIR, 'imported.json');
 const IMAGE_EXT = /\.(jpe?g|png|webp|avif)$/i;
@@ -35,7 +35,7 @@ async function saveRecord(record) {
 }
 
 async function importFile(store, albumId, filePath, buffer) {
-  const src = await saveImage(UPLOAD_DIR, { buffer, originalname: path.basename(filePath) });
+  const src = await saveImage(storage, { buffer, originalname: path.basename(filePath) });
   try {
     return await store.mutate((data) => {
       const album = data.albums.find((a) => a.id === albumId);
@@ -45,15 +45,15 @@ async function importFile(store, albumId, filePath, buffer) {
       return photo.id;
     });
   } catch (err) {
-    await removeImage(UPLOAD_DIR, src);
+    await storage.removeImage(src);
     throw err;
   }
 }
 
-await fs.mkdir(UPLOAD_DIR, { recursive: true });
 await fs.mkdir(IMPORT_DIR, { recursive: true });
 
-const store = createStore(DATA_DIR);
+const storage = createDiskStorage(ROOT); // always the local files, even if a Blob token is set
+const store = createStore(storage);
 const albums = await store.all();
 const record = await loadRecord();
 const folders = (await fs.readdir(IMPORT_DIR, { withFileTypes: true })).filter((e) => e.isDirectory()).sort(byName);

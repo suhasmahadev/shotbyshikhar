@@ -8,6 +8,10 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  // /admin gets its own HTML file; both pages load the same src/main.tsx.
+  build: {
+    rolldownOptions: { input: ['index.html', 'admin/index.html'] },
+  },
   // Albums API + uploaded images come from the backend (shotbyshikhar/backend, npm run dev)
   server: {
     proxy: {

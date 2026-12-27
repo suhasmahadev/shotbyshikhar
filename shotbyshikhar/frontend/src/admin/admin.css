@@ -31,6 +31,8 @@
 .adm-muted { font-size: 12px; color: rgba(245, 243, 240, 0.45); }
 .adm-signed { margin: 6px 0 22px; }
 .adm-error { font-size: 13px; color: #e6a48f; }
+.adm-notice { margin: -12px 0 22px; }
+.adm-failures { list-style: none; display: grid; gap: 4px; }
 
 .adm-field { display: grid; gap: 6px; }
 .adm-field span { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245, 243, 240, 0.5); }

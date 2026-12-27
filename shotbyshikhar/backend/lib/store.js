@@ -1,30 +1,17 @@
-// Albums store: one JSON file, written atomically (temp file + rename), writes serialised.
-import fs from 'node:fs/promises';
-import path from 'node:path';
+// Albums store: reads and changes the album data through a storage driver (see storage.js).
+// Changes are serialised within this process. Two serverless instances saving at the same
+// moment are not coordinated: the last write wins.
 import crypto from 'node:crypto';
 
-export function createStore(dataDir) {
-  const file = path.join(dataDir, 'albums.json');
-  const seedFile = path.join(dataDir, 'seed.json');
+export function createStore(storage) {
   let cache = null;
   let queue = Promise.resolve();
 
   async function load() {
     if (cache) return cache;
-    try {
-      cache = JSON.parse(await fs.readFile(file, 'utf8'));
-    } catch (err) {
-      if (err.code !== 'ENOENT') throw err;
-      cache = JSON.parse(await fs.readFile(seedFile, 'utf8'));
-      await persist(cache);
-    }
-    return cache;
-  }
-
-  async function persist(data) {
-    const tmp = `${file}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(data, null, 2));
-    await fs.rename(tmp, file);
+    const data = await storage.readAlbums();
+    if (storage.cacheInMemory) cache = data;
+    return data;
   }
 
   // Run a mutation against the latest data; only one mutation runs at a time.
@@ -32,8 +19,8 @@ export function createStore(dataDir) {
     const run = queue.then(async () => {
       const data = structuredClone(await load());
       const result = await fn(data);
-      await persist(data);
-      cache = data;
+      await storage.writeAlbums(data);
+      if (storage.cacheInMemory) cache = data;
       return result;
     });
     queue = run.catch(() => {});
