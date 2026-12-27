@@ -1,8 +1,5 @@
 // Upload validation: trust the file's bytes, not its name or the browser's MIME type.
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import crypto from 'node:crypto';
-import sharp from 'sharp';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB per image
 export const MAX_FILES_PER_REQUEST = 20;
@@ -25,7 +22,9 @@ export const WEBP_QUALITY = 82;
 export class UploadError extends Error {}
 
 // Auto-rotate (EXIF), cap the longest side (never upscale), re-encode as WebP.
-export function optimiseToWebp(input) {
+export async function optimiseToWebp(input) {
+  // Loaded on first use: a problem with the native module must not take the public API down.
+  const { default: sharp } = await import('sharp');
   return sharp(input)
     .rotate()
     .resize({ width: MAX_IMAGE_SIDE, height: MAX_IMAGE_SIDE, fit: 'inside', withoutEnlargement: true })
@@ -33,25 +32,17 @@ export function optimiseToWebp(input) {
     .toBuffer();
 }
 
-// Saves a validated image under a random name; returns its public URL.
-export async function saveImage(uploadDir, file) {
+// Validates an upload and saves it as WebP under a random name; returns its public URL.
+export async function saveImage(storage, file) {
   const ext = sniff(file.buffer);
   if (!ext) throw new UploadError(`"${file.originalname}" is not a JPEG, PNG, WebP or AVIF image.`);
   let out;
   try {
     out = await optimiseToWebp(file.buffer);
-  } catch {
+  } catch (err) {
+    console.error(err);
     throw new UploadError(`"${file.originalname}" could not be read as an image.`);
   }
-  const name = `${Date.now().toString(36)}-${crypto.randomBytes(8).toString('hex')}.webp`;
-  await fs.writeFile(path.join(uploadDir, name), out, { flag: 'wx' });
-  return `/uploads/${name}`;
-}
-
-// Removes a previously uploaded file. Only touches files inside uploadDir.
-export async function removeImage(uploadDir, src) {
-  if (typeof src !== 'string' || !src.startsWith('/uploads/')) return;
-  const name = path.basename(src);
-  if (name !== src.slice('/uploads/'.length)) return;
-  await fs.rm(path.join(uploadDir, name), { force: true });
+  const name = `${Date.now().toString(36)}-${crypto.randomBytes(16).toString('hex')}.webp`;
+  return storage.putImage(name, out);
 }

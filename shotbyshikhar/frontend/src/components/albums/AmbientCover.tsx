@@ -13,6 +13,7 @@ export function AmbientCover({ src }: { src: string }) {
     const canvas = ref.current;
     if (!canvas) return;
     const img = new Image();
+    img.crossOrigin = 'anonymous'; // the canvas is read back below; photos may come from another domain
     img.decoding = 'async';
     img.src = src;
     img.decode().then(() => {

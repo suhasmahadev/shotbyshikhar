@@ -89,6 +89,7 @@ async function decode(url: string, max: number, signal: AbortSignal): Promise<Om
     } catch { /* older engines: take the <img> route below */ }
   }
   const img = new Image();
+  img.crossOrigin = 'anonymous'; // photos added in the admin may come from another domain
   img.src = url;
   await img.decode();
   const s = fit(img.naturalWidth, img.naturalHeight, max);

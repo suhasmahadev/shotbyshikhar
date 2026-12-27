@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch server.js",
     "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test",
     "hash-password": "node scripts/hash-password.js",
     "import-photos": "node scripts/import-photos.js",
     "export-photos": "node scripts/export-static.js"
@@ -15,6 +16,7 @@
     "node": ">=22.9"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "express": "^5.1.0",
     "multer": "^2.0.2",
     "sharp": "^0.35.6"

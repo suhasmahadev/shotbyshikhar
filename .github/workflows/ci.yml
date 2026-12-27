@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: shotbyshikhar/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shotbyshikhar/frontend/package-lock.json
+      - run: npm ci
+      # Also generates the hero frame sets, the same way the Vercel build does.
+      - run: npm run build
+      - run: node --test tests/*.test.ts
+      - name: Check the build output
+        run: |
+          test -f dist/index.html
+          test -f dist/photos/albums.json
+          test -d dist/frames-phone-v1
+          test -d dist/frames-desktop-v1
+
+  backend:
+    name: Backend start and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: shotbyshikhar/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shotbyshikhar/backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Server starts and answers
+        env:
+          PORT: 8787
+          ADMIN_USER: ci
+          # Throwaway values for this check only; they protect nothing.
+          SESSION_SECRET: ci-only-session-secret-ci-only-session-secret
+        run: |
+          export ADMIN_PASSWORD_HASH="$(node scripts/hash-password.js ci-only-password)"
+          node server.js &
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8787/api/albums >/dev/null; then echo "Server answered."; exit 0; fi
+            sleep 1
+          done
+          echo "Server did not answer on /api/albums." && exit 1
