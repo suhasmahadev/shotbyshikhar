@@ -3,7 +3,8 @@
   position: relative;
   /* one screen for the stage plus the scroll that turns it, a print per --step */
   --step: 30svh;
-  height: calc(100svh + var(--turns) * var(--step));
+  --screen: 100svh;
+  height: calc(var(--screen) + var(--turns) * var(--step));
   margin-bottom: calc(64px + env(safe-area-inset-bottom));
   /* solid ground behind the prints, eased in so the album's own surface never shows an edge */
   background: linear-gradient(to bottom, transparent, var(--black) 40svh, var(--black) calc(100% - 20svh), transparent);
@@ -12,7 +13,7 @@
 .ring__stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: var(--screen);
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
@@ -23,6 +24,9 @@
 .ring__stage.is-over { cursor: pointer; }
 .ring__stage.is-dragging { cursor: grabbing; }
 .ring__stage.is-held { cursor: default; touch-action: none; }
+
+/* The album scrolls inside its own box, so the address bar stays put here: fill exactly what is visible. */
+@supports (height: 100dvh) { .ring { --screen: 100dvh; } }
 
 /* the faintest lift behind the prints, so the ring has air around it */
 .ring__stage::before {

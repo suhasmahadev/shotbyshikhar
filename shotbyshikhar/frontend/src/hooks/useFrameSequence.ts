@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { addTicker, removeTicker } from '../lib/ticker';
-import { TOTAL_FRAMES, SRC_W, SRC_H, FOCAL_X, FOCAL_Y, CRITICAL_FRAMES, frameUrl } from '../lib/frames';
+import { IS_PHONE, TOTAL_FRAMES, SRC_W, SRC_H, FOCAL_X, FOCAL_Y, CRITICAL_FRAMES, frameUrl } from '../lib/frames';
 import { onFirstScreenPainted } from '../lib/firstScreen';
 import { resetFrameLoad, reportFrameLoad } from '../lib/frameLoad';
 import { clamp01, damp } from '../lib/math';
 import { scrollStore } from '../lib/scrollStore';
+import { createPhoneFlipbook } from '../lib/flipbook';
 import { computeCrop, bitmapBudget, type CropGeom } from '../lib/frameGeometry';
 
 export interface FrameDebugStats {
@@ -23,6 +24,8 @@ export interface FrameDebugStats {
   decodeQ: number;
   dropped: number;
   late: number;
+  /** draws that had to use the small copy of a frame (phone renderer only) */
+  soft: number;
 }
 
 interface UseFrameSequenceOptions {
@@ -73,6 +76,11 @@ export function useFrameSequence({
     if (!enabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // Phones: WebGL renderer with worker decoding. The canvas 2D path below is for desktop, and for phones without WebGL.
+    if (IS_PHONE && stillFrame === undefined) {
+      const book = createPhoneFlipbook(canvas, { scrollProgress, onFirstFrame, onCriticalReady, debugStatsRef });
+      if (book) return book;
+    }
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
@@ -421,6 +429,7 @@ export function useFrameSequence({
           decodeQ: decodeQ.length + activeDecodes,
           dropped,
           late,
+          soft: 0,
         };
       }
     };

@@ -6,7 +6,7 @@ import { useDepthStage } from '../hooks/useDepthStage';
 import { TOTAL_FRAMES, SCRUB_PX, KEY_STILL_FRAME } from '../lib/frames';
 import { scrollStore } from '../lib/scrollStore';
 import { addTicker, removeTicker } from '../lib/ticker';
-import { prefersReducedMotion } from '../lib/motion';
+import { prefersReducedMotion, TOUCH } from '../lib/motion';
 import { FrameDebugHud } from './FrameDebugHud';
 import './HeroScroll.css';
 
@@ -52,6 +52,7 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
     decodeQ: 0,
     dropped: 0,
     late: 0,
+    soft: 0,
   });
 
   const [beatIdx, setBeatIdx]   = useState(0);
@@ -65,7 +66,8 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
       if (!el) return;
       geomRef.current = {
         top: el.offsetTop,
-        range: Math.max(1, el.offsetHeight - window.innerHeight),
+        // the pinned stage's own height, not innerHeight, which changes with a phone's address bar
+        range: Math.max(1, el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight),
       };
     };
     measure();
@@ -97,20 +99,14 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
       scrollStore.mouseX = (e.clientX / window.innerWidth)  * 2 - 1;
       scrollStore.mouseY = (e.clientY / window.innerHeight) * 2 - 1;
     };
-    const onTouch = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!t) return;
-      scrollStore.mouseX = (t.clientX / window.innerWidth)  * 2 - 1;
-      scrollStore.mouseY = (t.clientY / window.innerHeight) * 2 - 1;
-    };
 
     let wasActive = true;
     const tick = () => {
       const isActive = activeRef.current;
-      if (!isActive && !wasActive) return;
+      if (!isActive && !wasActive) return false;
       wasActive = isActive; // one final pass on the transition frame so the bar ends at 1
       const p = getProgress();
-      if (p === progressRef.current) return; // nothing scrolled: no style writes
+      if (p === progressRef.current) return false; // nothing scrolled: no style writes
       progressRef.current = p;
 
       if (progressBarRef.current) {
@@ -133,15 +129,15 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
         beatIdxRef.current = nextBeat;
         setBeatIdx(nextBeat);
       }
+      return false; // only scrolling changes anything here
     };
 
     addTicker(tick);
-    window.addEventListener('mousemove', onMouse, { passive: true });
-    window.addEventListener('touchmove', onTouch, { passive: true });
+    // On touch the tilt follows the scroll only: a scrolling finger would drag it around.
+    if (!TOUCH) window.addEventListener('mousemove', onMouse, { passive: true });
     return () => {
       removeTicker(tick);
       window.removeEventListener('mousemove', onMouse);
-      window.removeEventListener('touchmove', onTouch);
     };
   }, [getProgress]);
 
@@ -178,7 +174,7 @@ export function HeroScroll({ revealed = true }: { revealed?: boolean } = {}) {
         id="home"
         ref={sectionRef}
         className="hero-scroll-section"
-        style={{ height: REDUCED ? '100dvh' : `calc(100dvh + ${SCRUB_PX}px)` }}
+        style={{ height: REDUCED ? 'var(--screen-max)' : `calc(var(--screen-max) + ${SCRUB_PX}px)` }}
       >
         <div className="hero-sticky">
           {/* Full-viewport 3D stage */}

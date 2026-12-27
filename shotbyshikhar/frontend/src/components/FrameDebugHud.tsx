@@ -34,7 +34,7 @@ export function FrameDebugHud({ statsRef, progressRef }: FrameDebugHudProps) {
         barEl.current.style.transform = `scaleX(${s.total > 0 ? (s.pos / (s.total - 1)) : 0})`;
       }
       acc += dt;
-      if (acc < 0.25) return;
+      if (acc < 0.25) return false;
       acc = 0;
       const p = progressRef.current;
       setText(frameEl.current, 0, `${String(s.base + 1).padStart(3, '0')}/${s.total}`);
@@ -43,7 +43,8 @@ export function FrameDebugHud({ statsRef, progressRef }: FrameDebugHudProps) {
       setText(timingEl.current, 3, `${Math.round(s.fps)}fps · ${s.dtMs.toFixed(1)}ms · v${scrollStore.velocity.toFixed(1)}`);
       setText(decodedEl.current, 4, `${s.decoded}/${s.total}`);
       setText(winEl.current, 5, `${s.win} · blobs ${s.blobs}/${s.total}`);
-      setText(queueEl.current, 6, `f${s.fetchQ} d${s.decodeQ} · drop ${s.dropped} · late ${s.late}`);
+      setText(queueEl.current, 6, `f${s.fetchQ} d${s.decodeQ} · drop ${s.dropped} · soft ${s.soft} · late ${s.late}`);
+      return false;
     };
 
     addTicker(tick);

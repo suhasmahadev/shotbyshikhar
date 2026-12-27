@@ -44,6 +44,7 @@ export function Navbar() {
         hiddenRef.current = nextHidden;
         setHidden(nextHidden);
       }
+      return false; // only scrolling changes anything here
     };
     addTicker(tick);
     return () => removeTicker(tick);

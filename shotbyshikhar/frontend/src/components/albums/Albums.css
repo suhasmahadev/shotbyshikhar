@@ -393,3 +393,23 @@
 @media (prefers-reduced-motion: reduce) {
   .albums-ambient__canvas { animation: none; }
 }
+
+/* ─── touch: same picture, but only transform and opacity change while things move ─── */
+@media (pointer: coarse) {
+  .ac-card { will-change: transform, opacity; }
+  .ac-card__shade { will-change: opacity; }
+  /* .ac-card__soft carries the dimming; the rim used to be dimmed and blurred with the card */
+  .ac-card:not(.is-active) .ac-card__face { filter: none; border-color: rgba(245,240,230,0.13); }
+  .ac-card__soft { position: absolute; inset: -3px; opacity: 0; will-change: opacity; pointer-events: none; }
+  .ac-card__soft img { filter: brightness(0.55) saturate(0.7) blur(1.5px); }
+
+  .albums-header > *, .albums-caption, .albums-ticks,
+  .albums-section.is-in :is(.albums-header > *, .albums-caption, .albums-ticks) { filter: none; }
+  .albums-giant span { will-change: transform, opacity; }
+  .albums-section.is-in .albums-giant span { animation-name: giantInTouch; }
+  .albums-ambient::before { display: none; } /* AmbientCover paints the ivory cast into its canvas */
+}
+@keyframes giantInTouch {
+  from { opacity: 0; transform: translateY(4%) scaleX(1.04); }
+  to   { opacity: 1; transform: translateY(-8%) scaleX(1); }
+}

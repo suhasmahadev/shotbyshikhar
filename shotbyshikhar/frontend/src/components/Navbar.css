@@ -216,6 +216,15 @@
   box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
 }
 
+/* ─── Touch: over the moving hero the pane is solid instead of re-blurring what is behind it on every frame ─── */
+@media (pointer: coarse) {
+  .navbar.scrolled:not(.menu-open) {
+    background: rgba(17, 17, 16, 0.86);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 /* ─── Responsive ─── */
 @media (max-width: 768px) {
   .nav-links, .nav-cta { display: none; }

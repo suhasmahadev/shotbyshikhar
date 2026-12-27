@@ -1,6 +1,6 @@
 import Lenis from 'lenis';
-import { setPreTicker } from './ticker';
-import { prefersReducedMotion, easeOutExpo, SCROLL_TO_DURATION } from './motion';
+import { setPreTicker, wakeTicker } from './ticker';
+import { prefersReducedMotion, easeOutExpo, SCROLL_TO_DURATION, TOUCH } from './motion';
 
 export const scrollStore = {
   y: typeof window !== 'undefined' ? window.scrollY : 0,
@@ -19,16 +19,48 @@ export function setScrollLocked(locked: boolean) {
   if (l) { if (locked) l.stop(); else l.start(); }
 }
 
+/** The section an in-page link points at, or null when the click is something else. */
+function anchorTarget(e: MouseEvent): HTMLElement | null {
+  const hash = (e.target as HTMLElement | null)?.closest('a[href^="#"]')?.getAttribute('href');
+  return hash && hash !== '#' ? document.querySelector<HTMLElement>(hash) : null;
+}
+
 export function initSmoothScroll() {
   if (typeof window === 'undefined' || scrollStore.lenis) return () => {};
 
-  // Reduced motion: no Lenis, native scroll (+ keep scrollStore.y in sync for Navbar etc.)
-  if (prefersReducedMotion()) {
-    const onScroll = () => { scrollStore.y = window.scrollY; };
+  // Touch and reduced motion: no Lenis, native scroll. Lenis would not smooth touch anyway, but its
+  // non-passive touch listeners make the browser wait for the main thread before every scroll starts.
+  if (TOUCH || prefersReducedMotion()) {
+    const onScroll = () => {
+      scrollStore.y = window.scrollY;
+      wakeTicker();
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', wakeTicker, { passive: true });
     onScroll();
     scrollStore.isLenisActive = false;
-    return () => window.removeEventListener('scroll', onScroll);
+    let lastY = scrollStore.y;
+    setPreTicker(dt => {
+      const v = (scrollStore.y - lastY) / Math.max(dt * 60, 0.5); // px per 60 Hz frame, the unit Lenis reports
+      lastY = scrollStore.y;
+      scrollStore.velocity += (v - scrollStore.velocity) * Math.min(1, dt * 12); // touch scrolling is uneven frame to frame
+      if (Math.abs(scrollStore.velocity) > 0.05) return true;
+      scrollStore.velocity = 0;
+      return false;
+    });
+    const onClick = (e: MouseEvent) => {
+      const dest = anchorTarget(e);
+      if (!dest) return;
+      e.preventDefault();
+      dest.scrollIntoView({ behavior: 'smooth' });
+    };
+    if (!prefersReducedMotion()) document.addEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', wakeTicker);
+      document.removeEventListener('click', onClick);
+      setPreTicker(null);
+    };
   }
 
   const lenis = new Lenis({
@@ -55,18 +87,13 @@ export function initSmoothScroll() {
 
   // Smooth anchor link navigation via Lenis
   const onClick = (e: MouseEvent) => {
-    const target = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
-    if (!target) return;
-    const hash = target.getAttribute('href');
-    if (!hash || hash === '#') return;
-    const dest = document.querySelector(hash);
-    if (dest) {
-      e.preventDefault();
-      lenis.scrollTo(dest as HTMLElement, {
-        duration: SCROLL_TO_DURATION,
-        easing: easeOutExpo,
-      });
-    }
+    const dest = anchorTarget(e);
+    if (!dest) return;
+    e.preventDefault();
+    lenis.scrollTo(dest, {
+      duration: SCROLL_TO_DURATION,
+      easing: easeOutExpo,
+    });
   };
   document.addEventListener('click', onClick);
 

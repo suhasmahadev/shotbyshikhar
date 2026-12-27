@@ -1,9 +1,12 @@
 // Services: one full-screen photo per service. A capsule opens to full bleed as you scroll,
 // then each next service rises over the last on a soft wave edge. Words are captions.
 // Driven by a CSS view timeline on the section, so nothing runs in JS while scrolling.
+// Browsers without view timelines (Safari before 26) run the same keyframes from servicesTimeline.ts.
 import { useEffect, useRef, useState } from 'react';
 import { fetchAlbums, coverOf, type Album } from '../lib/albums';
 import { frameFileUrl } from '../lib/frames';
+import { prefersReducedMotion } from '../lib/motion';
+import { runWithoutTimeline } from './servicesTimeline';
 import './Services.css';
 
 type Service = { title: string; desc: string; tags: string; album?: string; fallback: string };
@@ -16,6 +19,8 @@ const SERVICES: Service[] = [
   { title: 'Candid', desc: 'The real moments that happen between the poses.', tags: 'Lifestyle, street, celebrations', album: 'alb_candid', fallback: frameFileUrl(61) },
   { title: 'Aerial', desc: 'Drone perspectives that give your story its full scale.', tags: '4K aerial, venues, real estate', album: 'alb_aerial', fallback: frameFileUrl(121) },
 ];
+
+const SCRIPTED = typeof window !== 'undefined' && !CSS.supports('animation-timeline: view()') && !prefersReducedMotion();
 
 export function Services() {
   const [albums, setAlbums] = useState<Album[]>([]);
@@ -45,19 +50,21 @@ export function Services() {
     return () => ctrl.abort();
   }, []);
 
+  useEffect(() => (SCRIPTED && sectionRef.current ? runWithoutTimeline(sectionRef.current) : undefined), []);
+
   const src = (s: Service) => {
     const a = s.album ? albums.find(x => x.id === s.album) : undefined;
     return (a && coverOf(a)) || s.fallback;
   };
 
   return (
-    <section id="services" ref={sectionRef} className="services-section" aria-labelledby="services-title">
+    <section id="services" ref={sectionRef} className={`services-section${SCRIPTED ? ' is-scripted' : ''}`} aria-labelledby="services-title">
       <div className="svs-stage">
         <div className="svs-sticky">
           <div className="svs-frame">
             {SERVICES.map((s, i) => (
               <div key={s.title} className={`svs-layer svs-layer--${i}`}>
-                <img className="svs-img" src={src(s)} alt="" decoding="async" loading={near ? 'eager' : 'lazy'} />
+                <div className="svs-img"><img src={src(s)} alt="" decoding="async" loading={near ? 'eager' : 'lazy'} /></div>
               </div>
             ))}
             <div className="svs-shade" aria-hidden="true" />

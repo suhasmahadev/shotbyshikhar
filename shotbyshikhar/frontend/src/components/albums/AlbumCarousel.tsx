@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { addTicker, removeTicker } from '../../lib/ticker';
 import { coverOf, type Album } from '../../lib/albums';
-import { prefersReducedMotion } from '../../lib/motion';
+import { prefersReducedMotion, TOUCH } from '../../lib/motion';
 
 type Props = {
   albums: Album[];
@@ -34,6 +34,7 @@ export function AlbumCarousel({ albums, hiddenIndex, onActiveChange, onFrame, de
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const shadeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const softRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cbRef = useRef({ onActiveChange, onOpen, onFrame, depthBlur });
   useEffect(() => {
     cbRef.current = { onActiveChange, onOpen, onFrame, depthBlur };
@@ -48,6 +49,9 @@ export function AlbumCarousel({ albums, hiddenIndex, onActiveChange, onFrame, de
     const lastBlur: number[] = [];
     const lastZ: number[] = [];
     const lastVis: string[] = [];
+    const lastOp: string[] = [];
+    const lastShade: string[] = [];
+    const lastSoft: string[] = [];
 
     let pos = 0;
     let vel = 0;
@@ -104,25 +108,36 @@ export function AlbumCarousel({ albums, hiddenIndex, onActiveChange, onFrame, de
           }
         }
         card.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${rot.toFixed(3)}deg)${lift}`;
-        if (cbRef.current.depthBlur) blur += Math.min(Math.max(0, a - 0.35) * 2.4, 4);
+        // Touch: re-blurring moving cards every frame is what a phone GPU cannot do. The depth of field is a
+        // copy of the photo blurred once (.ac-card__soft), faded in as the card turns away.
+        if (TOUCH) blur = 0;
+        else if (cbRef.current.depthBlur) blur += Math.min(Math.max(0, a - 0.35) * 2.4, 4);
         blur = Math.round(blur * 2) / 2;
         if (blur !== lastBlur[i]) {
           lastBlur[i] = blur;
           card.style.filter = blur > 0.05 ? `blur(${blur}px)` : '';
         }
-        card.style.opacity = op.toFixed(3);
+        const opText = op.toFixed(3);
+        if (opText !== lastOp[i]) {
+          lastOp[i] = opText;
+          card.style.opacity = opText;
+        }
         const vis = op < 0.01 ? 'hidden' : 'visible';
         if (vis !== lastVis[i]) {
           lastVis[i] = vis;
           card.style.visibility = vis;
         }
-        const zi = 100 - Math.round(a * 10);
+        const zi = 100 - (TOUCH ? Math.round(a) : Math.round(a * 10)); // the 3D depth already sorts the cards
         if (zi !== lastZ[i]) {
           lastZ[i] = zi;
           card.style.zIndex = String(zi);
         }
         const shade = shadeRefs.current[i];
-        if (shade) shade.style.opacity = Math.min(a * 0.5, 0.78).toFixed(3);
+        const shadeText = Math.min(a * 0.5, 0.78).toFixed(3);
+        if (shade && shadeText !== lastShade[i]) shade.style.opacity = lastShade[i] = shadeText;
+        const soft = softRefs.current[i];
+        const softText = near.toFixed(3);
+        if (soft && softText !== lastSoft[i]) soft.style.opacity = lastSoft[i] = softText;
       }
       cbRef.current.onFrame?.(pos);
       const active = ((Math.round(pos) % n) + n) % n;
@@ -343,6 +358,11 @@ export function AlbumCarousel({ albums, hiddenIndex, onActiveChange, onFrame, de
                   <img src={cover} alt="" draggable={false} decoding="async" loading="lazy" />
                 ) : (
                   <div className="ph-blank" aria-hidden="true" />
+                )}
+                {TOUCH && cover && (
+                  <div ref={el => { softRefs.current[i] = el; }} className="ac-card__soft" aria-hidden="true">
+                    <img src={cover} alt="" draggable={false} decoding="async" loading="lazy" />
+                  </div>
                 )}
                 <div ref={el => { shadeRefs.current[i] = el; }} className="ac-card__shade" aria-hidden="true" />
                 <div className="ac-card__sweep" aria-hidden="true" />

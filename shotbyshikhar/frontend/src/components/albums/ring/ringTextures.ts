@@ -1,5 +1,7 @@
 // Loads the album's photos for the ring: decoded off the main thread, downscaled, nearest to the front first.
 
+import type { RingDone, RingJob } from './ringDecodeWorker';
+
 export type LoadedPhoto = { index: number; source: ImageBitmap | HTMLCanvasElement; width: number; height: number };
 
 const PARALLEL = 3;
@@ -10,6 +12,9 @@ export class PhotoLoader {
   private priority: (index: number) => number; // lower loads sooner
   private onLoad: (photo: LoadedPhoto) => void;
   private abort = new AbortController();
+  private worker: Worker | null = null;
+  private waiting = new Map<number, (done: RingDone) => void>();
+  private lastId = 0;
   private todo: Set<number>;
   private active = 0;
   /** How many may be started so far; the rest wait until the ring is close to the viewport. */
@@ -21,6 +26,35 @@ export class PhotoLoader {
     this.priority = priority;
     this.onLoad = onLoad;
     this.todo = new Set(urls.keys());
+    try {
+      this.worker = new Worker(new URL('./ringDecodeWorker.ts', import.meta.url), { type: 'module' });
+      this.worker.onmessage = (e: MessageEvent<RingDone>) => {
+        const done = this.waiting.get(e.data.id);
+        this.waiting.delete(e.data.id);
+        done?.(e.data);
+      };
+      this.worker.onerror = () => this.dropWorker();
+    } catch { /* no module workers: decode on the page */ }
+  }
+
+  private dropWorker() {
+    this.worker?.terminate();
+    this.worker = null;
+    this.waiting.forEach((done, id) => done({ id, width: 0, height: 0 }));
+    this.waiting.clear();
+  }
+
+  private async load(url: string, signal: AbortSignal): Promise<Omit<LoadedPhoto, 'index'>> {
+    if (this.worker) {
+      const id = ++this.lastId;
+      const job: RingJob = { id, url: new URL(url, location.href).href, max: this.maxSide };
+      const { source, width, height } = await new Promise<RingDone>(done => {
+        this.waiting.set(id, done);
+        this.worker!.postMessage(job);
+      });
+      if (source) return { source, width, height };
+    }
+    return decode(url, this.maxSide, signal);
   }
 
   allow(count: number) {
@@ -40,6 +74,8 @@ export class PhotoLoader {
   dispose() {
     this.abort.abort();
     this.todo.clear();
+    this.waiting.clear();
+    this.worker?.terminate();
   }
 
   private pump() {
@@ -49,7 +85,7 @@ export class PhotoLoader {
       for (const i of this.todo) if (best < 0 || this.priority(i) < this.priority(best)) best = i;
       this.todo.delete(best);
       this.active++;
-      decode(this.urls[best], this.maxSide, signal)
+      this.load(this.urls[best], signal)
         .then(p => {
           if (signal.aborted) close(p.source);
           else this.onLoad({ index: best, ...p });
