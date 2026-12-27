@@ -320,3 +320,20 @@ button.glass-pill:hover {
 @media (min-width: 900px) {
   .ad-inner { padding-top: 32px; }
 }
+
+/* ─── touch: no live blurs over moving content ─── */
+@media (pointer: coarse) {
+  .ad-scrim, .ad-glass { bottom: auto; height: var(--screen-max); } /* covers what the address bar uncovers */
+  .ad-glass {
+    background: rgba(20, 19, 17, 0.9); /* reads as frost without re-blurring the page behind on every frame */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .ad-glass.is-full { background: #080808; } /* opaque once open: the browser stops drawing the page underneath */
+  .ad-hero__shape, .ad-glass__ghost { will-change: transform; }
+  .ad-photo { filter: none; will-change: transform, opacity; transition-property: opacity, transform; }
+  .ad-photo.is-in { will-change: auto; }
+  .ad-photo.ad-photo--pill { border-radius: 999px; }
+  .ad-photo.ad-photo--soft { border-radius: 28px; }
+  .glass-pill--caption { background: rgba(14, 14, 13, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

@@ -162,6 +162,9 @@ blockquote {
   box-shadow: var(--glass-highlight), 0 8px 24px rgba(0,0,0,.35);
 }
 
+/* it sits on a flat colour, so there is nothing to blur */
+@media (pointer: coarse) { .btn-primary { backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
 .btn-primary:hover {
   transform: translateY(-2px);
   background: var(--glass-fill-hover);

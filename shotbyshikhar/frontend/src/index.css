@@ -89,6 +89,15 @@
 
   font-size: 16px;
   color-scheme: dark;
+
+  /* Full-screen stages are as tall as the screen with the phone's address bar away (--screen-max), so they always
+     cover it and never change size during a scroll. --bar is what the address bar hides at most: words and
+     controls at the bottom of a stage sit above it. On desktop --screen-max is 100vh and --bar is 0. */
+  --screen-max: 100vh;
+  --bar: 0px;
+}
+@supports (height: 100lvh) {
+  :root { --screen-max: 100lvh; --bar: calc(100lvh - 100svh); }
 }
 
 html {
@@ -128,7 +137,7 @@ p { text-wrap: pretty; }
 
 #root {
   width: 100%;
-  min-height: 100dvh;
+  min-height: var(--screen-max);
 }
 
 /* Liquid glass utility */

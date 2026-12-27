@@ -1,9 +1,25 @@
 // Static, pre-blurred tiny canvas: a cheap look-alike of blur(56px) greyscale cover, upscaled by the browser.
 import { useEffect, useRef } from 'react';
 import { coverDest } from '../../lib/math';
+import { TOUCH } from '../../lib/motion';
 
 const CW = 64;
 const CH = 40;
+
+/** The cover, decoded away from the main thread where the browser can: this runs in the middle of a swipe. */
+async function loadCover(src: string): Promise<{ source: CanvasImageSource; w: number; h: number }> {
+  if (TOUCH && 'createImageBitmap' in window) {
+    try {
+      const bm = await createImageBitmap(await (await fetch(src)).blob());
+      return { source: bm, w: bm.width, h: bm.height };
+    } catch { /* take the <img> route */ }
+  }
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = src;
+  await img.decode();
+  return { source: img, w: img.naturalWidth, h: img.naturalHeight };
+}
 
 export function AmbientCover({ src }: { src: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -12,19 +28,15 @@ export function AmbientCover({ src }: { src: string }) {
     let cancelled = false;
     const canvas = ref.current;
     if (!canvas) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous'; // the canvas is read back below; photos may come from another domain
-    img.decoding = 'async';
-    img.src = src;
-    img.decode().then(() => {
+    loadCover(src).then(({ source, w, h }) => {
       if (cancelled) return;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
       const hasFilter = typeof (ctx as { filter?: unknown }).filter === 'string';
       ctx.clearRect(0, 0, CW, CH);
       if (hasFilter) ctx.filter = 'grayscale(1) contrast(1.15) brightness(0.78) blur(2px)';
-      const [dx, dy, dw, dh] = coverDest(img.naturalWidth, img.naturalHeight, CW, CH);
-      ctx.drawImage(img, dx, dy, dw, dh);
+      const [dx, dy, dw, dh] = coverDest(w, h, CW, CH);
+      ctx.drawImage(source, dx, dy, dw, dh);
       if (!hasFilter) {
         const data = ctx.getImageData(0, 0, CW, CH);
         const d = data.data;
@@ -35,6 +47,14 @@ export function AmbientCover({ src }: { src: string }) {
         }
         ctx.putImageData(data, 0, 0);
       }
+      if (TOUCH) { // the ivory cast of .albums-ambient::before, without blending a full-screen layer on every frame
+        ctx.filter = 'none';
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.fillStyle = 'rgba(246, 241, 230, 0.10)';
+        ctx.fillRect(0, 0, CW, CH);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      if ('close' in source) source.close();
     }).catch(() => { /* cover failed to load: leave the canvas transparent */ });
     return () => { cancelled = true; };
   }, [src]);

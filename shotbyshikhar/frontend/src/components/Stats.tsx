@@ -1,5 +1,5 @@
 // Stats / achievements section
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import './Stats.css';
 
 const STATS = [
@@ -9,41 +9,47 @@ const STATS = [
   { value: 100, suffix: '%', label: 'Client Satisfaction' },
 ];
 
-function useCountUp(target: number, duration: number, start: boolean) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!start) return;
-    let startTime: number | null = null;
-    const raf = requestAnimationFrame(function step(ts) {
-      if (!startTime) startTime = ts;
-      const prog = Math.min((ts - startTime) / (duration * 1000), 1);
-      const eased = 1 - Math.pow(1 - prog, 3);
-      setCount(Math.round(eased * target));
-      if (prog < 1) requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [start]);
-  return count;
+/** Counts up by writing the text itself, so the section does not re-render on every frame. */
+function countUp(el: HTMLElement, target: number, seconds: number) {
+  let raf = 0;
+  let t0 = 0;
+  let shown = 0;
+  const step = (now: number) => {
+    t0 ||= now;
+    const p = Math.min((now - t0) / (seconds * 1000), 1);
+    const value = Math.round((1 - Math.pow(1 - p, 3)) * target);
+    if (value !== shown) el.textContent = String(shown = value);
+    if (p < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(raf);
 }
 
 function StatItem({ value, suffix, label }: { value: number; suffix: string; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [started, setStarted] = useState(false);
-  const count = useCountUp(value, 1.8, started);
+  const numRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    let stop: (() => void) | undefined;
     const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) setStarted(true); },
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        obs.disconnect();
+        stop = countUp(numRef.current!, value, 1.8);
+      },
       { threshold: 0.5 }
     );
     if (ref.current) obs.observe(ref.current);
-    return () => obs.disconnect();
-  }, []);
+    return () => {
+      obs.disconnect();
+      stop?.();
+    };
+  }, [value]);
 
   return (
     <div ref={ref} className="stat-item">
       <div className="stat-value">
-        <span className="stat-num">{count}</span>
+        <span ref={numRef} className="stat-num">0</span>
         <span className="stat-suffix">{suffix}</span>
       </div>
       <p className="stat-label">{label}</p>

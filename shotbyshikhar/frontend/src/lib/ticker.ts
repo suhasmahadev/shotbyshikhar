@@ -1,42 +1,47 @@
-// Shared rAF ticker — single loop for all subscribers
-type Subscriber = (dt: number, now: number) => void;
+// Shared rAF ticker — single loop for all subscribers.
+// A subscriber that returns false has nothing left to animate; when all of them do, the loop stops until wakeTicker().
+type Subscriber = (dt: number, now: number) => void | boolean;
 
 const subs = new Set<Subscriber>();
 let preTick: Subscriber | null = null;
 let rafId = 0;
-let last = 0;
+let last = 0; // 0 = first frame after a pause
 
 function loop(now: number) {
-  const dt = Math.min((now - last) / 1000, 0.064); // cap at 64 ms per spec
+  const dt = last ? Math.min((now - last) / 1000, 0.064) : 1 / 60; // cap at 64 ms per spec
   last = now;
-  if (preTick) preTick(dt, now);
-  for (const fn of subs) fn(dt, now);
+  rafId = requestAnimationFrame(loop);
+  let busy = false;
+  if (preTick && preTick(dt, now) !== false) busy = true;
+  for (const fn of subs) if (fn(dt, now) !== false) busy = true;
+  if (!busy) stop();
+}
+
+function stop() {
+  cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+/** Something changed (scroll, resize, a frame arrived): run the loop again if it is asleep. */
+export function wakeTicker() {
+  if (rafId || (subs.size === 0 && !preTick)) return;
+  last = 0;
   rafId = requestAnimationFrame(loop);
 }
 
-function ensureRunning() {
-  if (!rafId) {
-    last = performance.now();
-    rafId = requestAnimationFrame(loop);
-  }
-}
-
 function maybeStop() {
-  if (rafId && subs.size === 0 && !preTick) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  }
+  if (rafId && subs.size === 0 && !preTick) stop();
 }
 
 export function setPreTicker(fn: Subscriber | null) {
   preTick = fn;
-  if (fn) ensureRunning();
+  if (fn) wakeTicker();
   else maybeStop();
 }
 
 export function addTicker(fn: Subscriber) {
   subs.add(fn);
-  ensureRunning();
+  wakeTicker();
 }
 
 export function removeTicker(fn: Subscriber) {

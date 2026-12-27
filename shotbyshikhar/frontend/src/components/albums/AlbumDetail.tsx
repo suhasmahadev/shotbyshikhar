@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { coverOf, type Album } from '../../lib/albums';
 import { scrollStore } from '../../lib/scrollStore';
-import { prefersReducedMotion } from '../../lib/motion';
+import { prefersReducedMotion, TOUCH } from '../../lib/motion';
 import { Arrow } from './Arrow';
 import './AlbumDetail.css';
 
@@ -69,7 +69,7 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
       return () => lenis.start();
     }
     const prev = html.style.overflow;
-    html.style.overflow = 'hidden';
+    html.style.overflow = 'clip';
     return () => {
       html.style.overflow = prev;
     };
@@ -106,6 +106,7 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
       onComplete: () => {
         backRef.current?.focus({ preventScroll: true });
         setOpened(true);
+        glass.classList.add('is-full');
       },
       onReverseComplete: () => onClosedRef.current(),
     });
@@ -115,25 +116,28 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
       .to(glass, { y: 0, scaleY: 1, duration: 0.82, ease: 'expo.inOut' }, 0.05)
       .to(rad, { v: 0, duration: 0.62, ease: 'power3.inOut' }, 0.22)
       // the photo dissolves into the frost (outside the scaled sheet so it is never distorted)
-      .to(ghostRef.current, { opacity: 0, scale: 1.12, filter: 'blur(10px)', duration: 0.6, ease: 'power2.in' }, 0.04)
+      .to(ghostRef.current, { opacity: 0, scale: 1.12, ...(TOUCH ? null : { filter: 'blur(10px)' }), duration: 0.6, ease: 'power2.in' }, 0.04)
       .to(tintRef.current, { opacity: 1, duration: 0.55, ease: 'power1.inOut' }, 0.42)
       // content settles through a fading ripple, piece by piece
       .set(content, { opacity: 1 }, 0.56)
-      .set(heroShape, { filter: `url(#${filterId})` }, 0.56)
-      .fromTo(dispRef.current, { attr: { scale: 42 } }, { attr: { scale: 0 }, duration: 1.1, ease: 'power3.out' }, 0.56)
       .fromTo(flows,
-        { opacity: 0, y: 38, scaleY: 1.06, filter: 'blur(6px)', transformOrigin: '50% 100%' },
-        { opacity: 1, y: 0, scaleY: 1, filter: 'blur(0px)', duration: 1.05, ease: 'expo.out', stagger: 0.075, force3D: true },
+        { opacity: 0, y: 38, scaleY: 1.06, transformOrigin: '50% 100%', ...(TOUCH ? null : { filter: 'blur(6px)' }) },
+        { opacity: 1, y: 0, scaleY: 1, duration: 1.05, ease: 'expo.out', stagger: 0.075, force3D: true, ...(TOUCH ? null : { filter: 'blur(0px)' }) },
         0.58)
       // the cover pours into its shape: a soft blob that firms up into the final curve
       .fromTo(heroShape,
-        { borderRadius: '58% 42% 46% 54% / 52% 44% 56% 48%', scale: 0.84, rotate: -5, transformOrigin: '70% 50%' },
-        { borderRadius: '50% 0% 0% 50% / 50% 0% 0% 50%', scale: 1, rotate: 0, duration: 1.5, ease: 'elastic.out(1, 0.95)' },
+        { ...(TOUCH ? null : { borderRadius: '58% 42% 46% 54% / 52% 44% 56% 48%' }), scale: 0.84, rotate: -5, transformOrigin: '70% 50%' },
+        { ...(TOUCH ? null : { borderRadius: '50% 0% 0% 50% / 50% 0% 0% 50%' }), scale: 1, rotate: 0, duration: 1.5, ease: 'elastic.out(1, 0.95)' },
         0.6)
       // title rises out of its baseline
-      .fromTo(titleLine, { yPercent: 108, skewY: 7 }, { yPercent: 0, skewY: 0, duration: 1.1, ease: 'expo.out' }, 0.72)
-      .set(heroShape, { filter: 'none' }, 1.75)
-      .set(flows, { filter: 'none' }, 1.75);
+      .fromTo(titleLine, { yPercent: 108, skewY: 7 }, { yPercent: 0, skewY: 0, duration: 1.1, ease: 'expo.out' }, 0.72);
+    // The ripple and the blurs repaint whole photos on every frame: desktop only. Touch keeps the movement.
+    if (!TOUCH) {
+      tl.set(heroShape, { filter: `url(#${filterId})` }, 0.56)
+        .fromTo(dispRef.current, { attr: { scale: 42 } }, { attr: { scale: 0 }, duration: 1.1, ease: 'power3.out' }, 0.56)
+        .set(heroShape, { filter: 'none' }, 1.75)
+        .set(flows, { filter: 'none' }, 1.75);
+    }
     tlRef.current = tl;
 
     if (reduced) tl.progress(1);
@@ -182,10 +186,11 @@ export function AlbumDetail({ album, index, total, originRect, onClosed }: Props
     }
     // Content drains away quickly, then the glass flows back into the card.
     tl.pause();
+    glassRef.current?.classList.remove('is-full');
     gsap.to(contentRef.current, {
       opacity: 0,
       y: 12,
-      filter: 'blur(4px)',
+      ...(TOUCH ? null : { filter: 'blur(4px)' }),
       duration: 0.24,
       ease: 'power2.in',
       onComplete: () => {

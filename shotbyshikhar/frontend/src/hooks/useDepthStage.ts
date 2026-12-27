@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { addTicker, removeTicker } from '../lib/ticker';
-import { clamp } from '../lib/math';
+import { easeDepth, lighting, PERSPECTIVE, STAGE_SCALE } from '../lib/depth';
 
 interface UseDepthStageOptions {
   stageRef: React.RefObject<HTMLDivElement | null>;
@@ -35,45 +35,33 @@ export function useDepthStage({
     window.addEventListener('resize', onResize, { passive: true });
 
     const tick = (dt: number) => {
-      if (activeRef && !activeRef.current) return;
-      const vel = clamp(getScrollVel() / 60, -1, 1);
+      if (activeRef && !activeRef.current) return false;
+      const stage = stageRef.current;
+      if (stage?.classList.contains('is-gl')) return false; // the phone flipbook tilts itself
       const [mx, my] = getMouseXY();
-      const p = getProgress();
-
-      const tRx = clamp(-my * 1.6 + vel * 1.4 + Math.sin(p * Math.PI * 6) * 0.9, -4, 4);
-      const tRy = clamp(mx * 2.2 + Math.cos(p * Math.PI * 4) * 1.2, -4, 4);
-      const tZ = 30 + p * 40 + Math.abs(vel) * 30; // Spec 5.1: (30 + p*40 + |vel|*30) px
-
-      const a = 1 - Math.exp(-Math.min(dt * 1000, 64) / 140); // Spec 5.2: 140ms (~6.6 Hz)
       const s = state.current;
-      s.rx += (tRx - s.rx) * a;
-      s.ry += (tRy - s.ry) * a;
-      s.z += (tZ - s.z) * a;
-      s.sheenOp += (Math.abs(s.ry) / 4 - s.sheenOp) * a;
-
-      const op = clamp(s.sheenOp, 0, 0.6);
+      const settled = easeDepth(s, getScrollVel(), mx, my, getProgress(), dt);
+      const { vigX, vigY, sheenX, sheenY, sheenOp: op } = lighting(s, vw, vh);
       const l = last.current;
       if (
         Math.abs(s.rx - l.rx) < 0.005 && Math.abs(s.ry - l.ry) < 0.005 &&
         Math.abs(s.z - l.z) < 0.05 && Math.abs(op - l.op) < 0.002
-      ) return;
+      ) return !settled;
       l.rx = s.rx; l.ry = s.ry; l.z = s.z; l.op = op;
 
-      const stage = stageRef.current;
       if (stage) {
-        stage.style.transform = `perspective(1200px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) translateZ(${s.z.toFixed(2)}px) scale(1.07)`;
+        stage.style.transform = `perspective(${PERSPECTIVE}px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) translateZ(${s.z.toFixed(2)}px) scale(${STAGE_SCALE})`;
       }
       const vig = vigRef.current;
       if (vig) {
-        vig.style.transform = `translate3d(${(s.ry * -6).toFixed(2)}px, ${(s.rx * 6).toFixed(2)}px, 0)`;
+        vig.style.transform = `translate3d(${vigX.toFixed(2)}px, ${vigY.toFixed(2)}px, 0)`;
       }
       const sheen = sheenRef.current;
       if (sheen) {
-        const tx = clamp(s.ry * 40, -0.15 * vw, 0.15 * vw);
-        const ty = clamp(-s.rx * 30, -0.15 * vh, 0.15 * vh);
-        sheen.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+        sheen.style.transform = `translate3d(${sheenX.toFixed(2)}px, ${sheenY.toFixed(2)}px, 0)`;
         sheen.style.opacity = op.toFixed(3);
       }
+      return true;
     };
 
     addTicker(tick);
